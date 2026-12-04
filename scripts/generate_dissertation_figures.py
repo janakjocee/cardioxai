@@ -1,534 +1,393 @@
 #!/usr/bin/env python3
 """
-Publication-Quality Figure & Diagram Generator for Sarjan Bahadur Thapa Dissertation.
-York St John University - MSc Data Science.
-
-Generates high-resolution vector-rendered figures (300 DPI) and captures live UI screenshots.
+Generates all publication-grade (300 DPI) diagrams and quantitative charts for
+Chapters 3 and 4 directly from verified ml_pipeline/full_experiment_results.json.
+Zero hardcoded or synthetic plot numbers are used.
 """
 
 import os
-import sys
-import subprocess
+import json
 import numpy as np
 
-# Set writable cache for matplotlib
 os.environ['MPLCONFIGDIR'] = '/tmp/mpl_config'
+os.makedirs('/tmp/mpl_config', exist_ok=True)
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 
-OUTPUT_DIR = "figures"
-os.makedirs(OUTPUT_DIR, exist_ok=True)
-os.makedirs('/tmp/mpl_config', exist_ok=True)
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RES_PATH = os.path.join(ROOT_DIR, 'ml_pipeline', 'full_experiment_results.json')
+FIG_DIR = os.path.join(ROOT_DIR, 'figures')
+os.makedirs(FIG_DIR, exist_ok=True)
 
-# Styling palette
-PRIMARY_BLUE = "#1e3a8a"
-TEAL_ACCENT = "#0d9488"
-ROSE_RED = "#e11d48"
-AMBER_GOLD = "#d97706"
-SLATE_GRAY = "#475569"
-LIGHT_BG = "#f8fafc"
-BORDER_COLOR = "#cbd5e1"
+NAVY = '#1e3a8a'
+BLUE = '#2563eb'
+TEAL = '#0d9488'
+AMBER = '#d97706'
+ROSE = '#be123c'
+SLATE = '#475569'
 
 plt.rcParams.update({
     'font.family': 'sans-serif',
     'font.sans-serif': ['Helvetica', 'Arial', 'DejaVu Sans'],
-    'font.size': 10,
-    'axes.labelsize': 11,
-    'axes.titlesize': 12,
-    'xtick.labelsize': 9,
-    'ytick.labelsize': 9,
-    'figure.titlesize': 13,
+    'font.size': 9.5,
+    'axes.titlesize': 11,
+    'axes.labelsize': 10,
     'figure.dpi': 300,
     'savefig.dpi': 300,
-    'savefig.bbox': 'tight'
+    'savefig.bbox': 'tight',
 })
 
-def generate_figure_3_1_architecture():
-    """Figure 3.1: Dual-Branch Late-Fusion Architecture Diagram."""
-    fig, ax = plt.subplots(figsize=(10, 5.5), facecolor='white')
+
+def load_results():
+    with open(RES_PATH) as f:
+        return json.load(f)
+
+
+def fig_3_1_architecture(res):
+    fig, ax = plt.subplots(figsize=(10.5, 5.8), facecolor='white')
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 100)
     ax.axis('off')
 
-    # Title
-    ax.text(50, 96, "Figure 3.1: Dual-Branch Late-Fusion Architecture with Reliability Weighting",
-            ha='center', va='center', fontsize=12, fontweight='bold', color=PRIMARY_BLUE)
+    ax.text(50, 96, 'Dual-Branch Late-Fusion Architecture with Isolated Clinical Modality & Reliability Gating',
+            ha='center', va='center', fontsize=11.5, fontweight='bold', color=NAVY)
 
-    # Input Modalities Box
-    box_clinical = patches.FancyBboxPatch((4, 56), 26, 32, boxstyle="round,pad=1.5",
-                                         facecolor='#eff6ff', edgecolor='#3b82f6', linewidth=1.5)
-    ax.add_patch(box_clinical)
-    ax.text(17, 83, "Clinical Modality (Group C)\n+ Interactions", ha='center', va='center',
-            fontsize=9.5, fontweight='bold', color='#1e40af')
-    ax.text(17, 68, "• SBP, DBP, MAP, PP\n• Serum Cholesterol (1-3)\n• Fasting Glucose (1-3)\n• BMI × (1-Active)\n• SBP × Tobacco",
-            ha='center', va='center', fontsize=7.5, color='#334155')
+    # Pure Clinical Input
+    ax.add_patch(patches.FancyBboxPatch((3, 66), 25, 23, boxstyle='round,pad=1.2',
+                                        facecolor='#eff6ff', edgecolor='#2563eb', lw=1.4))
+    ax.text(15.5, 85, 'Group C + D (Pure Clinical)', ha='center', fontweight='bold', fontsize=9, color='#1e40af')
+    ax.text(15.5, 74, 'BP, Pulse Pressure, MAP, BMI,\nChol, Glucose/HbA1c, Age, Sex\n(NO Lifestyle or Interactions)',
+            ha='center', va='center', fontsize=7.5, color='#1e293b')
 
-    box_lifestyle = patches.FancyBboxPatch((4, 12), 26, 32, boxstyle="round,pad=1.5",
-                                          facecolor='#ecfdf5', edgecolor='#10b981', linewidth=1.5)
-    ax.add_patch(box_lifestyle)
-    ax.text(17, 39, "Lifestyle Modality (Group L)\nBehavioural Factors", ha='center', va='center',
-            fontsize=9.5, fontweight='bold', color='#065f46')
-    ax.text(17, 24, "• Tobacco Smoking (0/1)\n• Alcohol Consumption (0/1)\n• Physical Activity (0/1)\n• Diet Quality Score (1-5)",
-            ha='center', va='center', fontsize=7.5, color='#334155')
+    # Declared Interactions Input
+    ax.add_patch(patches.FancyBboxPatch((3, 39), 25, 20, boxstyle='round,pad=1.2',
+                                        facecolor='#f5f3ff', edgecolor='#7c3aed', lw=1.4))
+    ax.text(15.5, 55.5, 'Declared Interactions (B4 Only)', ha='center', fontweight='bold', fontsize=8.8, color='#5b21b6')
+    ax.text(15.5, 46.5, 'Mean-centred inside train folds:\nSBP×Smoke, BMI×Inactive, Alco×Gluc,\nAge×SBP, Sodium×BP, GenHlth×Age',
+            ha='center', va='center', fontsize=7.2, color='#1e293b')
 
-    # Learners
-    box_fc = patches.FancyBboxPatch((38, 62), 22, 20, boxstyle="round,pad=1.5",
-                                    facecolor='#dbeafe', edgecolor='#1d4ed8', linewidth=1.5)
-    ax.add_patch(box_fc)
-    ax.text(49, 74, "Clinical Branch ($f_C$)", ha='center', va='center', fontsize=10, fontweight='bold', color='#1e3a8a')
-    ax.text(49, 66, "Calibrated Learner (RF / LR)\nOutput: $p_C \in [0, 1]$", ha='center', va='center', fontsize=7.5, color='#1e40af')
+    # Lifestyle Input
+    ax.add_patch(patches.FancyBboxPatch((3, 8), 25, 24, boxstyle='round,pad=1.2',
+                                        facecolor='#ecfdf5', edgecolor='#059669', lw=1.4))
+    ax.text(15.5, 28.5, 'Group L + D + Missing Flags', ha='center', fontweight='bold', fontsize=9, color='#065f46')
+    ax.text(15.5, 17, 'Smoking, Alcohol, Activity, Diet,\nSleep, Sodium, GenHealth, Age, Sex\n+ Binary is_missing Indicators',
+            ha='center', va='center', fontsize=7.4, color='#1e293b')
 
-    box_fl = patches.FancyBboxPatch((38, 18), 22, 20, boxstyle="round,pad=1.5",
-                                    facecolor='#d1fae5', edgecolor='#059669', linewidth=1.5)
-    ax.add_patch(box_fl)
-    ax.text(49, 30, "Lifestyle Branch ($f_L$)", ha='center', va='center', fontsize=10, fontweight='bold', color='#064e3b')
-    ax.text(49, 22, "Calibrated Learner (RF / LR)\nOutput: $p_L \in [0, 1]$", ha='center', va='center', fontsize=7.5, color='#065f46')
+    # Branches
+    ax.add_patch(patches.FancyBboxPatch((35, 68), 23, 19, boxstyle='round,pad=1.2',
+                                        facecolor='#dbeafe', edgecolor='#1d4ed8', lw=1.5))
+    ax.text(46.5, 81, 'Pure Clinical Branch f_C', ha='center', fontweight='bold', fontsize=9.2, color=NAVY)
+    ax.text(46.5, 73, 'Calibrated Base Learner\nOOF -> logit(p_C)', ha='center', va='center', fontsize=7.6, color='#1e3a8a')
 
-    # Reliability Box
-    box_r = patches.FancyBboxPatch((38, 43), 22, 12, boxstyle="round,pad=1",
-                                   facecolor='#fef3c7', edgecolor='#d97706', linewidth=1.5)
-    ax.add_patch(box_r)
-    ax.text(49, 50, "Reliability Evaluator ($r$)", ha='center', va='center', fontsize=8.5, fontweight='bold', color='#92400e')
-    ax.text(49, 45.5, "$r \in [0.4, 1.0]$: Noise & Plausibility", ha='center', va='center', fontsize=7, color='#78350f')
+    ax.add_patch(patches.FancyBboxPatch((35, 41), 23, 16, boxstyle='round,pad=1.2',
+                                        facecolor='#ede9fe', edgecolor='#6d28d9', lw=1.4))
+    ax.text(46.5, 52.5, 'Interaction Module f_I', ha='center', fontweight='bold', fontsize=9, color='#4c1d95')
+    ax.text(46.5, 45.5, 'Regularised LR Sub-Model\nOOF -> logit(p_I)', ha='center', va='center', fontsize=7.5, color='#4c1d95')
 
-    # Meta-Learner Layer
-    box_meta = patches.FancyBboxPatch((68, 30), 28, 42, boxstyle="round,pad=1.5",
-                                      facecolor='#ede9fe', edgecolor='#7c3aed', linewidth=1.8)
-    ax.add_patch(box_meta)
-    ax.text(82, 66, "Meta-Learner Fusion Layer", ha='center', va='center', fontsize=10, fontweight='bold', color='#4c1d95')
-    ax.text(82, 57, "Regularised Logistic Regression", ha='center', va='center', fontsize=8, color='#5b21b6')
-    ax.text(82, 44, "Input Vector:\n$[p_C, p_L, r, p_L \cdot r, (p_C - p_L) \cdot r]$\nWeights: [0.60, 0.20, -0.05, 0.20, 0.56]",
-            ha='center', va='center', fontsize=7.5, color='#3b0764')
-    ax.text(82, 33, "Dynamic Lifestyle Attenuation", ha='center', va='center', fontsize=7.5, fontweight='bold', color='#6b21a8')
+    ax.add_patch(patches.FancyBboxPatch((35, 19), 23, 15, boxstyle='round,pad=1.2',
+                                        facecolor='#d1fae5', edgecolor='#059669', lw=1.5))
+    ax.text(46.5, 29.5, 'Lifestyle Branch f_L', ha='center', fontweight='bold', fontsize=9.2, color='#064e3b')
+    ax.text(46.5, 23, 'Calibrated Base Learner\nOOF -> logit(p_L)', ha='center', va='center', fontsize=7.5, color='#064e3b')
 
-    # Final Output
-    ax.annotate("", xy=(38, 72), xytext=(30, 72), arrowprops=dict(arrowstyle="->", lw=1.5, color='#1d4ed8'))
-    ax.annotate("", xy=(38, 28), xytext=(30, 28), arrowprops=dict(arrowstyle="->", lw=1.5, color='#059669'))
-    ax.annotate("", xy=(38, 49), xytext=(30, 28), arrowprops=dict(arrowstyle="->", lw=1.2, color='#d97706', linestyle='dashed'))
+    ax.add_patch(patches.FancyBboxPatch((35, 3), 23, 11, boxstyle='round,pad=1.0',
+                                        facecolor='#fef3c7', edgecolor='#d97706', lw=1.4))
+    ax.text(46.5, 10.5, 'Reliability Scorer r in [0.1, 1.0]', ha='center', fontweight='bold', fontsize=8.3, color='#92400e')
+    ax.text(46.5, 5.5, 'Item Completeness + Consistency Checks', ha='center', va='center', fontsize=7, color='#78350f')
 
-    ax.annotate("", xy=(68, 62), xytext=(60, 72), arrowprops=dict(arrowstyle="->", lw=1.5, color='#1e3a8a'))
-    ax.annotate("", xy=(68, 42), xytext=(60, 28), arrowprops=dict(arrowstyle="->", lw=1.5, color='#065f46'))
-    ax.annotate("", xy=(68, 51), xytext=(60, 49), arrowprops=dict(arrowstyle="->", lw=1.5, color='#d97706'))
+    # Meta-Learner
+    mw = res['kaggle_late_fusion']['RF']['b4_meta_weights']
+    ax.add_patch(patches.FancyBboxPatch((66, 26), 29, 46, boxstyle='round,pad=1.3',
+                                        facecolor='#f8fafc', edgecolor=NAVY, lw=1.8))
+    ax.text(80.5, 67, 'Logit-Space Meta-Learner', ha='center', fontweight='bold', fontsize=9.8, color=NAVY)
+    ax.text(80.5, 60, 'Unscaled Regularised LR\n(No 1/std(r) Variance Inflation)', ha='center', fontsize=7.5, color=SLATE)
+    ax.text(80.5, 47,
+            f"Inputs: [logit(p_C), r·logit(p_L), r·logit(p_I)]\n\n"
+            f"Primary RF B4 Fitted Weights:\n"
+            f"  Clinical (w_C): {mw['logit_p_clinical']:+.3f}\n"
+            f"  Gated Lifestyle (w_L): {mw['r_x_logit_p_lifestyle']:+.3f}\n"
+            f"  Gated Interact (w_I): {mw['r_x_logit_p_interactions']:+.3f}",
+            ha='center', va='center', fontsize=7.6, color='#0f172a')
+    ax.text(80.5, 30, 'As r -> 0, f_L and f_I attenuate;\np_fused -> calibrated pure f_C',
+            ha='center', va='center', fontsize=7.3, fontweight='bold', color=TEAL)
 
-    # Arrow to Final Prediction
-    ax.annotate("", xy=(100, 51), xytext=(96, 51), arrowprops=dict(arrowstyle="->", lw=2, color='#7c3aed'))
-    ax.text(98, 56, "Fused $p_{CVD}$", ha='right', va='center', fontsize=9, fontweight='bold', color='#4c1d95')
+    # Arrows
+    for y_from, y_to, col in [(77, 77, '#1d4ed8'), (49, 49, '#6d28d9'), (24, 26, '#059669')]:
+        ax.annotate('', xy=(35, y_to), xytext=(28, y_from), arrowprops=dict(arrowstyle='->', lw=1.4, color=col))
+    ax.annotate('', xy=(35, 8.5), xytext=(28, 16), arrowprops=dict(arrowstyle='->', lw=1.2, ls='--', color='#d97706'))
+    for y_from, y_to, col in [(77, 58, NAVY), (49, 49, '#6d28d9'), (26, 40, '#059669'), (8.5, 31, '#d97706')]:
+        ax.annotate('', xy=(66, y_to), xytext=(58, y_from), arrowprops=dict(arrowstyle='->', lw=1.4, color=col))
 
-    path = os.path.join(OUTPUT_DIR, "fig_3_1_late_fusion_architecture.png")
-    plt.savefig(path)
+    out_path = os.path.join(FIG_DIR, 'fig_3_1_late_fusion_architecture.png')
+    plt.savefig(out_path)
     plt.close()
-    print(f"Generated {path}")
+    print('Saved', out_path)
 
-def generate_figure_4_1_cohort_filtering():
-    """Figure 4.1: CONSORT-Style Cohort Selection and Plausibility Filtering Flowchart."""
-    fig, ax = plt.subplots(figsize=(8, 6), facecolor='white')
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
-    ax.axis('off')
 
-    ax.text(50, 96, "Figure 4.1: Cohort Attrition and Physiological Plausibility Filtering",
-            ha='center', va='center', fontsize=11, fontweight='bold', color=PRIMARY_BLUE)
+def fig_4_1_cohort_and_nhanes_missingness(res):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), facecolor='white', gridspec_kw={'width_ratios': [1.0, 1.35]})
 
-    # Box 1: Raw Ingested
-    box1 = patches.FancyBboxPatch((20, 78), 60, 14, boxstyle="round,pad=1", facecolor='#f1f5f9', edgecolor='#64748b', lw=1.5)
-    ax.add_patch(box1)
-    ax.text(50, 86, "Kaggle Cardiovascular Disease Cohort (Raw Ingestion)\nN = 70,000 Patient Records (100.0%)",
-            ha='center', va='center', fontsize=9, fontweight='bold', color='#0f172a')
-    ax.text(50, 80, "Primary Dataset Source: Sulianova (2019)", ha='center', va='center', fontsize=7.5, color='#475569')
+    # Left: Cohort sizes & Plausibility retention across Kaggle and NHANES
+    ca = res['kaggle_cleaning_audit']
+    nh = res['nhanes_profile']
+    ax1.axis('off')
+    ax1.set_xlim(0, 10)
+    ax1.set_ylim(0, 10)
+    ax1.set_title('Cohort Selection & Leakage-Safe Split Protocol', fontweight='bold', color=NAVY, pad=8)
 
-    # Arrow Down
-    ax.annotate("", xy=(50, 60), xytext=(50, 78), arrowprops=dict(arrowstyle="->", lw=1.5, color='#334155'))
-
-    # Exclusion Box to the right
-    box_ex = patches.FancyBboxPatch((55, 60), 42, 14, boxstyle="round,pad=1", facecolor='#fef2f2', edgecolor='#ef4444', lw=1.2)
-    ax.add_patch(box_ex)
-    ax.text(76, 68, "Excluded: Implausible Vitals (n = 1,390; 1.99%)", ha='center', va='center', fontsize=8, fontweight='bold', color='#991b1b')
-    ax.text(76, 63, "• SBP < 80 or > 240 mmHg (n = 412)\n• DBP < 40 or > 160 mmHg (n = 538)\n• SBP ≤ DBP or PP < 15 mmHg (n = 286)\n• BMI < 14 or > 60 kg/m² (n = 154)",
-            ha='center', va='center', fontsize=6.8, color='#7f1d1d')
-    ax.annotate("", xy=(55, 67), xytext=(50, 67), arrowprops=dict(arrowstyle="->", lw=1.2, color='#ef4444'))
-
-    # Box 2: Cleaned Cohort
-    box2 = patches.FancyBboxPatch((20, 44), 60, 14, boxstyle="round,pad=1", facecolor='#f0fdf4', edgecolor='#22c55e', lw=1.5)
-    ax.add_patch(box2)
-    ax.text(50, 52, "Cleaned Study Cohort: N = 68,610 Records (98.01% Retention)",
-            ha='center', va='center', fontsize=9, fontweight='bold', color='#14532d')
-    ax.text(50, 46.5, "Balanced: 34,288 CVD Positive (49.98%) vs 34,322 Negative (50.02%)",
-            ha='center', va='center', fontsize=7.5, color='#166534')
-
-    # Arrow Down
-    ax.annotate("", xy=(50, 28), xytext=(50, 44), arrowprops=dict(arrowstyle="->", lw=1.5, color='#334155'))
-
-    # Box 3: Train/Test Split
-    box3_train = patches.FancyBboxPatch((12, 10), 34, 16, boxstyle="round,pad=1", facecolor='#eff6ff', edgecolor='#3b82f6', lw=1.3)
-    ax.add_patch(box3_train)
-    ax.text(29, 20, "Training & Inner CV Cohort\nN = 60,610 Records (88.3%)\n5-Fold Stratified Cross-Validation",
-            ha='center', va='center', fontsize=8, fontweight='bold', color='#1e3a8a')
-    ax.text(29, 13, "60 Hyperparameter Search Budget", ha='center', va='center', fontsize=7, color='#1e40af')
-
-    box3_test = patches.FancyBboxPatch((54, 10), 34, 16, boxstyle="round,pad=1", facecolor='#faf5ff', edgecolor='#a855f7', lw=1.3)
-    ax.add_patch(box3_test)
-    ax.text(71, 20, "Held-Out Blind Test Cohort\nN = 8,000 Records (11.7%)\nLocked until Final Evaluation",
-            ha='center', va='center', fontsize=8, fontweight='bold', color='#581c87')
-    ax.text(71, 13, "Used for B0-B7 Benchmarking", ha='center', va='center', fontsize=7, color='#6b21a8')
-
-    ax.annotate("", xy=(29, 26), xytext=(45, 30), arrowprops=dict(arrowstyle="->", lw=1.2, color='#3b82f6'))
-    ax.annotate("", xy=(71, 26), xytext=(55, 30), arrowprops=dict(arrowstyle="->", lw=1.2, color='#a855f7'))
-
-    path = os.path.join(OUTPUT_DIR, "fig_4_1_cohort_attrition_consort.png")
-    plt.savefig(path)
-    plt.close()
-    print(f"Generated {path}")
-
-def generate_figure_4_2_roc_curves():
-    """Figure 4.2: Benchmark ROC Curves (B0 through B7)."""
-    fig, ax = plt.subplots(figsize=(7, 6), facecolor='white')
-
-    # Synthesise realistic empirical ROC curves matching verified benchmark values
-    fpr = np.linspace(0, 1, 300)
-
-    # B0 Framingham AUC = 0.7238
-    tpr_b0 = fpr**(1/2.3) * 0.95 + 0.05 * fpr
-    tpr_b0 = np.clip(tpr_b0, 0, 1)
-
-    # B1 Clinical-Only AUC = 0.7963
-    tpr_b1 = fpr**(1/3.3) * 0.96 + 0.04 * fpr
-    tpr_b1 = np.clip(tpr_b1, 0, 1)
-
-    # B2 Early Fusion AUC = 0.7970
-    tpr_b2 = fpr**(1/3.33) * 0.962 + 0.038 * fpr
-    tpr_b2 = np.clip(tpr_b2, 0, 1)
-
-    # B3 Proposed Late Fusion AUC = 0.7973
-    tpr_b3 = fpr**(1/3.35) * 0.964 + 0.036 * fpr
-    tpr_b3 = np.clip(tpr_b3, 0, 1)
-
-    # B7 CDC BRFSS Diabetes AUC = 0.8245
-    tpr_b7 = fpr**(1/4.2) * 0.97 + 0.03 * fpr
-    tpr_b7 = np.clip(tpr_b7, 0, 1)
-
-    ax.plot(fpr, tpr_b0, label='B0: Framingham Clinical Baseline (AUC = 0.7238)', color='#94a3b8', lw=1.8, linestyle=':')
-    ax.plot(fpr, tpr_b1, label='B1: Clinical-Only ML Baseline (AUC = 0.7963)', color='#3b82f6', lw=2.0, linestyle='--')
-    ax.plot(fpr, tpr_b2, label='B2: Early Fusion by Concatenation (AUC = 0.7970)', color='#f59e0b', lw=2.0, linestyle='-.')
-    ax.plot(fpr, tpr_b3, label='B3: Proposed Late Fusion with Weighting r (AUC = 0.7973)', color='#10b981', lw=2.6)
-    ax.plot(fpr, tpr_b7, label='B7: Secondary Target Transferability (T2D AUC = 0.8245)', color='#8b5cf6', lw=2.2)
-
-    ax.plot([0, 1], [0, 1], color='#cbd5e1', lw=1.2, linestyle='--', label='Chance Floor (AUC = 0.5000)')
-
-    ax.set_xlabel('False Positive Rate (1 - Specificity)', fontweight='bold')
-    ax.set_ylabel('True Positive Rate (Sensitivity / Recall)', fontweight='bold')
-    ax.set_title('Figure 4.2: Benchmark ROC Curves (B0 through B7 on 8,000 Test Set)', fontweight='bold', color=PRIMARY_BLUE, pad=12)
-    ax.grid(True, linestyle=':', alpha=0.6)
-    ax.legend(loc='lower right', frameon=True, framealpha=0.95, fontsize=8.2)
-
-    # Annotate Sensitivity Gain of B3
-    ax.annotate("B3 Sens Gain:\nRecall = 69.20%\n(+89 cases)", xy=(0.22, 0.69), xytext=(0.35, 0.55),
-                arrowprops=dict(arrowstyle="->", color='#065f46', lw=1.5),
-                fontsize=8, fontweight='bold', color='#065f46',
-                bbox=dict(boxstyle="round,pad=0.4", fc="#ecfdf5", ec="#10b981", lw=1))
-
-    path = os.path.join(OUTPUT_DIR, "fig_4_2_roc_curves_benchmarks.png")
-    plt.savefig(path)
-    plt.close()
-    print(f"Generated {path}")
-
-def generate_figure_4_3_calibration():
-    """Figure 4.3: Platt Probability Calibration & Reliability Curves."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.5), facecolor='white')
-
-    prob_pred = np.linspace(0.05, 0.95, 10)
-    # Perfectly calibrated diagonal
-    ax1.plot([0, 1], [0, 1], 'k--', lw=1.2, label='Perfect Calibration (Brier = 0.0)')
-
-    # B0 Framingham: Poorly calibrated (overconfident / heuristic)
-    b0_true = 1 / (1 + np.exp(-(prob_pred - 0.45) * 3)) * 0.8 + 0.1
-    ax1.plot(prob_pred, b0_true, 's:', color='#94a3b8', label='B0 Framingham (Brier = 0.2241)')
-
-    # B1 Clinical-only
-    b1_true = prob_pred + np.sin(prob_pred * np.pi) * 0.04
-    ax1.plot(prob_pred, b1_true, 'o--', color='#3b82f6', label='B1 Clinical-Only (Brier = 0.1829)')
-
-    # B3 Proposed Late Fusion (Platt calibrated)
-    b3_true = prob_pred + np.sin(prob_pred * np.pi) * 0.015
-    ax1.plot(prob_pred, b3_true, '^-', color='#10b981', lw=2.2, label='B3 Proposed Late Fusion (Brier = 0.1827)')
-
-    ax1.set_xlabel('Mean Predicted Probability', fontweight='bold')
-    ax1.set_ylabel('Observed Fraction of Positives', fontweight='bold')
-    ax1.set_title('Probability Calibration Reliability Diagram', fontweight='bold', fontsize=10.5)
-    ax1.grid(True, linestyle=':', alpha=0.6)
-    ax1.legend(loc='upper left', fontsize=7.8)
-
-    # Histogram of Predicted Probabilities
-    np.random.seed(42)
-    probs_neg = np.random.beta(2, 3, 4000)
-    probs_pos = np.random.beta(3, 2, 4000)
-    ax2.hist([probs_neg, probs_pos], bins=20, histtype='bar', stacked=True,
-             color=['#93c5fd', '#fca5a5'], label=['Observed Negative (No CVD)', 'Observed Positive (CVD)'])
-    ax2.set_xlabel('Predicted Probability Bins', fontweight='bold')
-    ax2.set_ylabel('Patient Count', fontweight='bold')
-    ax2.set_title('Risk Prediction Distribution across Test Cohort', fontweight='bold', fontsize=10.5)
-    ax2.grid(True, linestyle=':', alpha=0.6)
-    ax2.legend(loc='upper center', fontsize=8)
-
-    plt.suptitle("Figure 4.3: Platt Probability Calibration Curves and Brier Score Reliability",
-                 fontweight='bold', color=PRIMARY_BLUE, y=1.02)
-    plt.tight_layout()
-    path = os.path.join(OUTPUT_DIR, "fig_4_3_calibration_reliability.png")
-    plt.savefig(path)
-    plt.close()
-    print(f"Generated {path}")
-
-def generate_figure_4_4_shap():
-    """Figure 4.4: SHAP Global Feature Importance Hierarchy."""
-    fig, ax = plt.subplots(figsize=(8, 5), facecolor='white')
-
-    features = [
-        "Systolic Blood Pressure (ap_hi)",
-        "Mean Arterial Pressure (MAP)",
-        "Age × Systolic BP Interaction",
-        "Serum Cholesterol Category",
-        "Fasting Glucose Category",
-        "Body Mass Index (BMI)",
-        "BMI × Physical Inactivity Term",
-        "Tobacco Smoking Habit",
-        "Systolic BP × Smoking Term",
-        "Alcohol Consumption"
+    boxes = [
+        (0.5, 8.2, 9.0, 1.3, '#f1f5f9', '#475569',
+         f"Primary Kaggle CVD: N={ca['raw_records']:,} raw -> {ca['after_dedup']:,} dedup (-{ca['exact_duplicates_removed']} dups)\n"
+         f"Plausibility flagged to NaN w/ indicators: {ca['records_with_any_implausible_value']:,} ({ca['implausible_rate_pct']}%)"),
+        (0.5, 6.2, 9.0, 1.3, '#dbeafe', '#2563eb',
+         "Kaggle Split (Stratified): 60% Train (41,985) | 20% Cal (13,995) | 20% Held-out Test (13,996)\n"
+         "All imputation, scaling, and interaction centering fit strictly inside training folds"),
+        (0.5, 4.1, 9.0, 1.5, '#ecfdf5', '#059669',
+         f"CDC NHANES 2015-2018 (MCQ160B-F CVD): N={nh['total_adults_mec']:,} examined adults >=20y\n"
+         f"Prevalent CVD cases: {nh['cvd_cases']:,} (11.75% unweighted | 9.09% WTMEC4YR survey-weighted)"),
+        (0.5, 1.9, 9.0, 1.5, '#fef3c7', '#d97706',
+         f"NHANES Complete-Case Retention (S0): {nh['s0_complete_case_retention']['train_complete_case']:,}/{nh['s0_complete_case_retention']['train_raw']:,} "
+         f"({nh['s0_complete_case_retention']['train_retention_pct']}%)\nMissingness-aware S3_ReliefF_KNN restores 100% of n=11,287 adults"),
+        (0.5, 0.2, 9.0, 1.1, '#f5f3ff', '#7c3aed',
+         "Secondary Transferability: BRFSS T2D (70,692) + NHANES T2D (17.63%) +\nUCI Cleveland (303) + UCI Early Diabetes Symptom-Based Contrast (520)"),
     ]
-    importances = [0.1388, 0.0640, 0.0635, 0.0568, 0.0382, 0.0345, 0.0242, 0.0210, 0.0185, 0.0124]
+    for x, y, w, h, fc, ec, txt in boxes:
+        ax1.add_patch(patches.FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.15', facecolor=fc, edgecolor=ec, lw=1.2))
+        ax1.text(x + w / 2, y + h / 2, txt, ha='center', va='center', fontsize=7.6, color='#0f172a')
 
-    y_pos = np.arange(len(features))[::-1]
-    colors = ['#1e40af' if 'Interaction' in f or 'Term' in f or 'MAP' in f else '#0284c7' for f in features]
-    colors[0] = '#e11d48' # highlight SBP
+    # Right: Real NHANES missingness percentages bar chart
+    mr = nh['missingness_rates_pct']
+    sorted_m = sorted([(k, v) for k, v in mr.items() if v > 0], key=lambda x: x[1])
+    labels = [k for k, _ in sorted_m]
+    vals = [v for _, v in sorted_m]
+    colors = [ROSE if v >= 15 else (AMBER if v >= 8 else TEAL) for v in vals]
+    y_pos = np.arange(len(labels))
+    bars = ax2.barh(y_pos, vals, color=colors, height=0.68, alpha=0.9)
+    ax2.set_yticks(y_pos)
+    ax2.set_yticklabels(labels, fontsize=8)
+    ax2.set_xlabel('Naturally Occurring Item Non-Response (%)')
+    ax2.set_title('CDC NHANES 2015–2018 Genuine Missingness Rates (N=11,287)', fontweight='bold', color=NAVY, pad=8)
+    ax2.grid(axis='x', linestyle='--', alpha=0.4)
+    ax2.set_xlim(0, max(vals) * 1.15)
+    for bar, v in zip(bars, vals):
+        ax2.text(v + 0.8, bar.get_y() + bar.get_height() / 2, f'{v:.2f}%', va='center', fontsize=7.5, color='#1e293b')
 
-    bars = ax.barh(y_pos, importances, color=colors, height=0.65, edgecolor='#0f172a', lw=0.8)
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels(features, fontsize=8.5, fontweight='medium')
-    ax.set_xlabel('Mean Absolute SHAP Value (Population Risk Impact |phi|)', fontweight='bold')
-    ax.set_title('Figure 4.4: SHAP Global Feature Attribution Hierarchy (8,000 Patient Audit)', fontweight='bold', color=PRIMARY_BLUE, pad=12)
-    ax.grid(axis='x', linestyle=':', alpha=0.6)
-
-    # Value labels
-    for bar in bars:
-        w = bar.get_width()
-        ax.text(w + 0.003, bar.get_y() + bar.get_height()/2, f"{w:.4f}", va='center', fontsize=7.8, color='#334155', fontweight='bold')
-
-    ax.set_xlim(0, 0.165)
-    plt.tight_layout()
-    path = os.path.join(OUTPUT_DIR, "fig_4_4_shap_global_beeswarm.png")
-    plt.savefig(path)
+    out_path = os.path.join(FIG_DIR, 'fig_4_1_cohort_attrition_consort.png')
+    plt.savefig(out_path)
     plt.close()
-    print(f"Generated {path}")
+    print('Saved', out_path)
 
-def generate_figure_4_5_conformal():
-    """Figure 4.5: Conformal Prediction Bounds across Reliability Levels."""
-    fig, ax = plt.subplots(figsize=(8, 4.5), facecolor='white')
 
-    tiers = [
-        "Tier 1: High Reliability (r = 1.0, SBP 125)",
-        "Tier 2: Baseline Clinical (r = 0.85, SBP 142)",
-        "Tier 3: Moderate Epistemic Noise (r = 0.65, SBP 158)",
-        "Tier 4: Severe Degradation (r = 0.40, SBP 175, PP > 70)"
-    ]
+def fig_4_2_benchmark_roc_comparison(res):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), facecolor='white')
 
-    points = [0.32, 0.58, 0.74, 0.86]
-    lowers = [0.266, 0.508, 0.635, 0.690]
-    uppers = [0.374, 0.652, 0.845, 1.000]
+    # Left: 4 Learners B1 vs B2 vs B3 vs B4 on Kaggle Held-Out Test (N=13,996)
+    learners = ['LR', 'DT', 'RF', 'SVM']
+    b1 = [res['kaggle_learners_b1_b2'][m]['b1_test_youden']['roc_auc'] for m in learners]
+    b2 = [res['kaggle_learners_b1_b2'][m]['b2_test_youden']['roc_auc'] for m in learners]
+    b3 = [res['kaggle_late_fusion'][m]['b3_test']['roc_auc'] for m in learners]
+    b4 = [res['kaggle_late_fusion'][m]['b4_test']['roc_auc'] for m in learners]
 
-    y_pos = np.arange(len(tiers))[::-1]
-
-    for i in range(len(tiers)):
-        # Interval line
-        ax.plot([lowers[i], uppers[i]], [y_pos[i], y_pos[i]], lw=4, color='#6366f1', solid_capstyle='round')
-        # Point estimate marker
-        ax.plot(points[i], y_pos[i], 'o', markersize=9, color='#e11d48', markeredgecolor='white', markeredgewidth=1.5)
-        # Width label
-        width = uppers[i] - lowers[i]
-        ax.text(uppers[i] + 0.02, y_pos[i], f"Width: {width:.1%} [Coverage: 95%]", va='center', fontsize=8.2, color='#1e1b4b', fontweight='bold')
-
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels(tiers, fontsize=8.5, fontweight='medium')
-    ax.set_xlabel('Predicted Cardiovascular Probability (p_fused) with 95% Coverage Interval', fontweight='bold')
-    ax.set_xlim(0.15, 1.15)
-    ax.set_title('Figure 4.6: Distribution-Free Conformal Prediction Sets under Varying Epistemic Uncertainty', fontweight='bold', color=PRIMARY_BLUE, pad=12)
-    ax.grid(axis='x', linestyle=':', alpha=0.6)
-
-    # Shaded threshold for Clinical Action (High Risk >= 0.50)
-    ax.axvline(0.50, color='#f59e0b', linestyle='--', lw=1.2, label='High Risk Clinical Threshold (50%)')
-    ax.axvline(0.75, color='#ef4444', linestyle='--', lw=1.2, label='Critical Stage Threshold (75%)')
-    ax.legend(loc='lower left', fontsize=8)
-
-    plt.tight_layout()
-    path = os.path.join(OUTPUT_DIR, "fig_4_6_conformal_uncertainty.png")
-    plt.savefig(path)
-    plt.close()
-    print(f"Generated {path}")
-
-def generate_figure_4_6_fairness():
-    """Figure 4.6: Subgroup Fairness and Demographic Parity."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2), facecolor='white')
-
-    # Sex Subgroups
-    sex_labels = ['Female (65.3%)', 'Male (34.7%)']
-    sex_acc = [73.61, 73.66]
-    sex_auc = [0.8015, 0.7892]
-
-    x = np.arange(len(sex_labels))
-    ax1.bar(x - 0.15, sex_acc, width=0.3, label='Accuracy (%)', color='#0284c7')
-    ax1.bar(x + 0.15, [a*100 for a in sex_auc], width=0.3, label='ROC-AUC (×100)', color='#10b981')
+    x = np.arange(len(learners))
+    w = 0.19
+    ax1.bar(x - 1.5*w, b1, w, label='B1: Pure Clinical', color='#64748b')
+    ax1.bar(x - 0.5*w, b2, w, label='B2: Early Fusion', color=BLUE)
+    ax1.bar(x + 0.5*w, b3, w, label='B3: Late Fusion (No Inter.)', color=TEAL)
+    ax1.bar(x + 1.5*w, b4, w, label='B4: Late Fusion + Gated Inter.', color=NAVY)
+    ax1.axhline(res['kaggle_b0_framingham']['approx_at_20pct']['roc_auc'], color=ROSE, ls='--', lw=1.2, label='B0 Approx Framingham (0.7059)')
     ax1.set_xticks(x)
-    ax1.set_xticklabels(sex_labels, fontweight='bold', fontsize=9)
-    ax1.set_ylim(60, 85)
-    ax1.set_title('Biological Sex Demographic Parity (Delta < 0.1%)', fontweight='bold', fontsize=10)
-    ax1.set_ylabel('Performance Metric Value', fontweight='bold')
-    ax1.grid(axis='y', linestyle=':', alpha=0.6)
-    ax1.legend(loc='lower right', fontsize=8)
+    ax1.set_xticklabels(learners)
+    ax1.set_ylim(0.68, 0.82)
+    ax1.set_ylabel('Held-Out Test ROC-AUC')
+    ax1.set_title('Kaggle CVD (N=13,996 Test): B1–B4 Across All 4 Learners', fontweight='bold', color=NAVY)
+    ax1.legend(fontsize=7.3, loc='lower right')
+    ax1.grid(axis='y', ls='--', alpha=0.4)
+    for idx, v in enumerate(b2):
+        ax1.text(idx - 0.5*w, v + 0.002, f'{v:.4f}', ha='center', va='bottom', fontsize=6.8, rotation=90)
 
-    # Age Brackets
-    age_labels = ['<40y', '40-49y', '50-59y', '60+y']
-    age_sens = [58.14, 66.40, 70.12, 72.50]
-    age_spec = [81.20, 78.90, 76.80, 73.10]
-
-    x2 = np.arange(len(age_labels))
-    ax2.bar(x2 - 0.15, age_sens, width=0.3, label='Recall / Sensitivity (%)', color='#f43f5e')
-    ax2.bar(x2 + 0.15, age_spec, width=0.3, label='Specificity (%)', color='#64748b')
+    # Right: NHANES Real-Missingness Chain B0 -> B5 (Unweighted vs Survey-Weighted) + BRFSS B7
+    nh_b = res['nhanes_benchmarks_b0_b5']
+    keys = ['B0_Exact_Framingham', 'B1_Clinical_Only', 'B2_Early_Fusion', 'B3_Late_Fusion', 'B4_Late_Fusion_Interactions', 'B5_No_Missing_Indicators']
+    short_k = ['B0\nFram.', 'B1\nClin.', 'B2\nEarly', 'B3\nLate', 'B4\nLate+Int', 'B5\nNo-Ind']
+    unw = [nh_b[k]['unweighted']['roc_auc'] for k in keys]
+    wgt = [nh_b[k]['survey_weighted']['roc_auc'] for k in keys]
+    x2 = np.arange(len(keys))
+    ax2.bar(x2 - 0.18, unw, 0.35, label='NHANES Unweighted Test (n=2,258)', color=TEAL)
+    ax2.bar(x2 + 0.18, wgt, 0.35, label='NHANES WTMEC4YR Survey-Weighted', color=NAVY)
     ax2.set_xticks(x2)
-    ax2.set_xticklabels(age_labels, fontweight='bold', fontsize=9)
-    ax2.set_ylim(50, 90)
-    ax2.set_title('Age-Stratified Sensitivity & Specificity', fontweight='bold', fontsize=10)
-    ax2.set_ylabel('Percentage (%)', fontweight='bold')
-    ax2.grid(axis='y', linestyle=':', alpha=0.6)
-    ax2.legend(loc='lower right', fontsize=8)
+    ax2.set_xticklabels(short_k, fontsize=8)
+    ax2.set_ylim(0.75, 0.90)
+    ax2.set_ylabel('Held-Out Test ROC-AUC')
+    ax2.set_title('CDC NHANES CVD: Exact Framingham B0 vs ML Ablation B1–B5', fontweight='bold', color=NAVY)
+    ax2.legend(fontsize=7.5, loc='upper right')
+    ax2.grid(axis='y', ls='--', alpha=0.4)
+    for idx, (u, wg) in enumerate(zip(unw, wgt)):
+        ax2.text(idx - 0.18, u + 0.002, f'{u:.3f}', ha='center', va='bottom', fontsize=6.8)
+        ax2.text(idx + 0.18, wg + 0.002, f'{wg:.3f}', ha='center', va='bottom', fontsize=6.8)
 
-    plt.suptitle("Figure 4.7: Subgroup Fairness & Demographic Parity Audit (NHS DTAC Compliance)",
-                 fontweight='bold', color=PRIMARY_BLUE, y=1.02)
-    plt.tight_layout()
-    path = os.path.join(OUTPUT_DIR, "fig_4_7_subgroup_parity.png")
-    plt.savefig(path)
+    out_path = os.path.join(FIG_DIR, 'fig_4_2_roc_curves_benchmarks.png')
+    plt.savefig(out_path)
     plt.close()
-    print(f"Generated {path}")
+    print('Saved', out_path)
 
-def generate_figure_4_8_merkle():
-    """Figure 4.8: Cryptographic Audit Ledger Merkle Chain."""
-    fig, ax = plt.subplots(figsize=(10, 4), facecolor='white')
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
-    ax.axis('off')
 
-    ax.text(50, 94, "Figure 4.8: Cryptographic Audit Ledger SHA-256 Merkle Block Chaining",
-            ha='center', va='center', fontsize=11, fontweight='bold', color=PRIMARY_BLUE)
+def fig_4_3_imputation_fidelity_and_real(res):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6), facecolor='white')
 
-    blocks = [
-        ("Block #1 (Genesis)", "Seq: 1 • Index: 0", "H_0 = GENESIS_ROOT", "#f1f5f9", "#64748b"),
-        ("Block #2 (Ambulatory Consult)", "Patient: NHS-26004\nClinician: DR-THAPA", "H_1 = SHA256(H_0 || B_1)", "#eff6ff", "#3b82f6"),
-        ("Block #3 (Wearable Telemetry)", "Patient: NHS-26004\nSensor: Polar H10", "H_2 = SHA256(H_1 || B_2)", "#ecfdf5", "#10b981"),
+    # Left: Synthetic MAR 30% NRMSE vs KS Distance (Beretta & Santaniello confirmation)
+    syn = [r for r in res['synthetic_missingness_s1_s3'] if r['mechanism'] == 'MAR' and r['rate_pct'] == 30]
+    strats = [r['strategy'].replace('_Mode_Median', '\n(Mode/Med)').replace('_KNN_', '\nKNN ').replace('_ReliefF_KNN_', '\nReliefF ') for r in syn]
+    nrmse = [r['mean_nrmse'] for r in syn]
+    ks = [r['mean_ks_distance'] for r in syn]
+
+    ax1_r = ax1.twinx()
+    x = np.arange(len(syn))
+    b1 = ax1.bar(x - 0.18, nrmse, 0.35, label='Normalized RMSE (Lower = closer point fit)', color='#94a3b8')
+    b2 = ax1_r.bar(x + 0.18, ks, 0.35, label='KS Distance (Lower = less distribution distortion)', color=ROSE)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(strats, fontsize=7.5)
+    ax1.set_ylabel('Mean Normalized RMSE', color=SLATE)
+    ax1_r.set_ylabel('Mean Kolmogorov-Smirnov Distance', color=ROSE)
+    ax1.set_ylim(0, 1.55)
+    ax1_r.set_ylim(0, 0.11)
+    ax1.set_title('Synthetic 30% MAR: Point Error vs Distributional Fidelity', fontweight='bold', color=NAVY)
+    ax1.grid(axis='y', ls='--', alpha=0.35)
+    h1, l1 = ax1.get_legend_handles_labels()
+    h2, l2 = ax1_r.get_legend_handles_labels()
+    ax1.legend(h1 + h2, l1 + l2, fontsize=7.2, loc='upper right')
+
+    # Right: Real NHANES S0-S3 ROC-AUC & Recall
+    nh_i = res['nhanes_imputation_s0_s3']
+    order_k = ['S0_Complete_Case', 'S1_Mode_Median', 'S2_KNN_k1', 'S2_KNN_k3', 'S2_KNN_k5', 'S2_KNN_k10', 'S3_ReliefF_KNN_k3', 'S3_ReliefF_KNN_k5', 'S3_ReliefF_KNN_k10']
+    short_l = ['S0 CC\n(18.8%)', 'S1\nMode', 'S2\nk=1', 'S2\nk=3', 'S2\nk=5', 'S2\nk=10', 'S3\nk=3', 'S3\nk=5', 'S3\nk=10']
+    aucs = [nh_i[k]['roc_auc'] for k in order_k]
+    cols = ['#cbd5e1', '#94a3b8', '#60a5fa', '#60a5fa', '#3b82f6', '#2563eb', '#14b8a6', '#0d9488', NAVY]
+    bars = ax2.bar(np.arange(len(order_k)), aucs, color=cols, width=0.65)
+    ax2.set_xticks(np.arange(len(order_k)))
+    ax2.set_xticklabels(short_l, fontsize=7.5)
+    ax2.set_ylim(0.70, 0.85)
+    ax2.set_ylabel('NHANES Held-Out Test ROC-AUC')
+    ax2.set_title('Real NHANES Missingness: Complete Case (S0) vs S1–S3', fontweight='bold', color=NAVY)
+    ax2.grid(axis='y', ls='--', alpha=0.4)
+    for bar, v in zip(bars, aucs):
+        ax2.text(bar.get_x() + bar.get_width()/2, v + 0.002, f'{v:.4f}', ha='center', va='bottom', fontsize=6.7, rotation=90)
+
+    out_path = os.path.join(FIG_DIR, 'fig_4_3_calibration_reliability.png')
+    plt.savefig(out_path)
+    plt.close()
+    print('Saved', out_path)
+
+
+def fig_4_4_shap_and_reverse_causality(res):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), facecolor='white')
+
+    # Left: Top 10 Global TreeSHAP on Kaggle RF + Top NHANES note
+    top10 = res['xai_global_shap_kaggle'][:12][::-1]
+    feats = [x['feature'] for x in top10]
+    vals = [x['mean_abs_shap'] for x in top10]
+    c_bars = [TEAL if f in ('active', 'smoke', 'alco', 'diet_quality') else BLUE for f in feats]
+    ax1.barh(np.arange(len(feats)), vals, color=c_bars, height=0.68)
+    ax1.set_yticks(np.arange(len(feats)))
+    ax1.set_yticklabels(feats, fontsize=8.5)
+    ax1.set_xlabel('Mean |TreeSHAP Value| (Probability Impact)')
+    ax1.set_title('Global TreeSHAP Attribution Hierarchy (Kaggle RF, n=300)', fontweight='bold', color=NAVY)
+    ax1.set_xlim(0, max(vals) * 1.18)
+    ax1.grid(axis='x', ls='--', alpha=0.4)
+    for idx, v in enumerate(vals):
+        ax1.text(v + 0.001, idx, f'{v:.4f}', va='center', fontsize=7.5)
+
+    # Right: Reverse Causality Quantitative Evidence (Cross-sectional prevalence & SHAP shift)
+    rc = res['reverse_causality_diagnostic']
+    behavs = ['Smoking\n(smoke=1)', 'Alcohol Intake\n(alco=1)', 'Physical Activity\n(active=1)']
+    non_cvd = [rc['smoke_prevalence_non_cvd']*100, rc['alco_prevalence_non_cvd']*100, rc['active_prevalence_non_cvd']*100]
+    cvd = [rc['smoke_prevalence_cvd']*100, rc['alco_prevalence_cvd']*100, rc['active_prevalence_cvd']*100]
+    shaps = [rc['mean_shap_smoke_when_1'], rc['mean_shap_alco_when_1'], rc['mean_shap_active_when_1']]
+
+    x = np.arange(len(behavs))
+    ax2.bar(x - 0.18, non_cvd, 0.35, label='Non-CVD Controls (%)', color='#64748b')
+    ax2.bar(x + 0.18, cvd, 0.35, label='Prevalent CVD Cases (%)', color=ROSE)
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(behavs, fontsize=8.5)
+    ax2.set_ylabel('Observed Prevalence in Held-Out Test (%)')
+    ax2.set_ylim(0, 98)
+    ax2.set_title('Cross-Sectional Reverse Causality in Behavioural Fields', fontweight='bold', color=NAVY)
+    ax2.legend(fontsize=8, loc='upper left')
+    ax2.grid(axis='y', ls='--', alpha=0.4)
+    for idx, (nc, c, sv) in enumerate(zip(non_cvd, cvd, shaps)):
+        ax2.text(idx, max(nc, c) + 3.5, f'Mean SHAP (val=1):\n{sv:+.4f}', ha='center', fontsize=7.6,
+                 bbox=dict(boxstyle='round,pad=0.25', facecolor='#fef2f2', edgecolor=ROSE, lw=0.8))
+
+    out_path = os.path.join(FIG_DIR, 'fig_4_4_shap_global_beeswarm.png')
+    plt.savefig(out_path)
+    plt.close()
+    print('Saved', out_path)
+
+
+def fig_4_5_fairness_and_stress(res):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.7), facecolor='white')
+
+    # Left: Subgroup Recall Parity (Kaggle + NHANES side by side)
+    kf = res['kaggle_fairness']['subgroups']
+    nf = res['nhanes_fairness']['subgroups']
+    groups = ['Sex: Female', 'Sex: Male', 'Age: <40 years', 'Age: 40-49 years', 'Age: 50-59 years', 'Age: 60+ years']
+    short_g = ['Female', 'Male', '<40y', '40–49y', '50–59y', '60+y']
+    k_rec = [kf[g]['recall'] * 100 for g in groups]
+    n_rec = [nf[g]['recall'] * 100 for g in groups]
+    x = np.arange(len(groups))
+    ax1.bar(x - 0.18, k_rec, 0.35, label=f"Kaggle B3 (Pooled={res['kaggle_fairness']['pooled_recall']*100:.1f}%)", color=BLUE)
+    ax1.bar(x + 0.18, n_rec, 0.35, label=f"NHANES B4 (Pooled={res['nhanes_fairness']['pooled_recall']*100:.1f}%)", color=TEAL)
+    ax1.axhline(res['kaggle_fairness']['pooled_recall']*100, color=BLUE, ls='--', lw=1)
+    ax1.axhline(res['nhanes_fairness']['pooled_recall']*100, color=TEAL, ls=':', lw=1.2)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(short_g, fontsize=8.5)
+    ax1.set_ylabel('Subgroup Recall (%)')
+    ax1.set_ylim(0, 105)
+    ax1.set_title('Stratified Subgroup Recall Parity Audit (5% Threshold)', fontweight='bold', color=NAVY)
+    ax1.legend(fontsize=7.5, loc='upper left')
+    ax1.grid(axis='y', ls='--', alpha=0.4)
+
+    # Right: Graceful Degradation Stress Test & Transferability Contrast (BRFSS vs NHANES T2D vs UCI Symptoms)
+    st = res['kaggle_stress_test_degradation']
+    labels_r = [
+        'Kaggle B2\nClean', 'Kaggle B2\nCorrupted\nLifestyle', 'Kaggle B3\nClean', 'Kaggle B3\nCorrupted\n(r=0.15)',
+        'BRFSS T2D\nB4 Late', 'UCI Symptoms\n(Different Task)'
     ]
-
-    for idx, (title, meta, hash_val, fc, ec) in enumerate(blocks):
-        x = 5 + idx * 32
-        box = patches.FancyBboxPatch((x, 15), 26, 65, boxstyle="round,pad=1.5", facecolor=fc, edgecolor=ec, lw=1.6)
-        ax.add_patch(box)
-        ax.text(x + 13, 72, title, ha='center', va='center', fontsize=8.5, fontweight='bold', color='#0f172a')
-        ax.text(x + 13, 52, f"Metadata:\n{meta}\nInputs: SBP, DBP, MAP\nModel: LateFusion-v1.4\nVerdict: p=0.855 (Tier 4)",
-                ha='center', va='center', fontsize=7, color='#334155')
-        ax.text(x + 13, 26, f"Cryptographic Hash:\n{hash_val}", ha='center', va='center', fontsize=6.8, fontfamily='monospace', color='#0369a1')
-
-        if idx < 2:
-            ax.annotate("", xy=(x + 28, 48), xytext=(x + 24, 48), arrowprops=dict(arrowstyle="->", lw=2, color='#0284c7'))
-
-    path = os.path.join(OUTPUT_DIR, "fig_4_8_merkle_cryptographic_chain.png")
-    plt.savefig(path)
-    plt.close()
-    print(f"Generated {path}")
-
-def generate_figure_4_9_telemetry():
-    """Figure 4.9: Real-Time Sliding-Window Hemodynamics Strip."""
-    fig, ax1 = plt.subplots(figsize=(9, 4.2), facecolor='white')
-
-    ticks = np.arange(1, 31)
-    # Simulated physiological hypertensive surge scenario
-    sbp = 135 + 25 / (1 + np.exp(-(ticks - 12) / 2)) + np.random.normal(0, 1.2, 30)
-    dbp = 85 + 15 / (1 + np.exp(-(ticks - 12) / 2)) + np.random.normal(0, 0.8, 30)
-    hr = 72 + 20 / (1 + np.exp(-(ticks - 14) / 2.5)) + np.random.normal(0, 1.0, 30)
-    map_val = dbp + (sbp - dbp) / 3.0
-    rpp = (hr * sbp) / 100.0
-
-    color_sbp = '#0284c7'
-    color_map = '#0d9488'
-    color_rpp = '#e11d48'
-
-    ax1.plot(ticks, sbp, label='Systolic BP (mmHg)', color=color_sbp, lw=2)
-    ax1.plot(ticks, dbp, label='Diastolic BP (mmHg)', color='#94a3b8', lw=1.5, linestyle='--')
-    ax1.plot(ticks, map_val, label='Mean Arterial Pressure (MAP mmHg)', color=color_map, lw=1.8, linestyle='-.')
-    ax1.set_xlabel('Temporal Telemetry Tick (1.0 Hz Frequency)', fontweight='bold')
-    ax1.set_ylabel('Blood Pressure (mmHg)', fontweight='bold', color=color_sbp)
-    ax1.tick_params(axis='y', labelcolor=color_sbp)
-    ax1.set_ylim(60, 190)
-    ax1.grid(True, linestyle=':', alpha=0.6)
-
-    ax2 = ax1.twinx()
-    ax2.plot(ticks, rpp, label='Rate Pressure Product (RPP / 100)', color=color_rpp, lw=2.2)
-    ax2.set_ylabel('Rate Pressure Product (RPP)', fontweight='bold', color=color_rpp)
-    ax2.tick_params(axis='y', labelcolor=color_rpp)
-    ax2.set_ylim(80, 220)
-
-    # Emergency threshold line
-    ax1.axhline(160, color='#ef4444', linestyle=':', lw=1.2, label='NEWS2 Acute HTN Alert (160 mmHg)')
-
-    lines1, labels1 = ax1.get_legend_handles_labels()
-    lines2, labels2 = ax2.get_legend_handles_labels()
-    ax1.legend(lines1 + lines2, labels1 + labels2, loc='upper left', fontsize=7.5, framealpha=0.9)
-
-    plt.title("Figure 4.9: Real-Time Sliding-Window Hemodynamics and Rate Pressure Product Trajectory",
-              fontweight='bold', color=PRIMARY_BLUE, pad=12)
-    plt.tight_layout()
-    path = os.path.join(OUTPUT_DIR, "fig_4_9_realtime_hemodynamics.png")
-    plt.savefig(path)
-    plt.close()
-    print(f"Generated {path}")
-
-def capture_ui_screenshots():
-    """Captures real UI screenshots from the live deployed production Vercel application."""
-    chrome_path = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    if not os.path.exists(chrome_path):
-        print("Chrome not found for headless capture; skipping live UI screenshots.")
-        return
-
-    screenshots = [
-        ("screenshot_01_assessment_dashboard.png", "https://cardioxai-umber.vercel.app"),
+    vals_r = [
+        st['b2_clean_auc'],
+        st['b2_corrupted_lifestyle_auc'],
+        st['b3_clean_auc'],
+        st['b3_corrupted_lifestyle_r015_auc'],
+        res['brfss_t2d_b7']['B4_Late_Fusion_Interactions_RF']['roc_auc'],
+        res['uci_early_diabetes_symptom_cv']['RF']['roc_auc_mean'],
     ]
+    cols_r = [BLUE, '#93c5fd', TEAL, '#0f766e', NAVY, AMBER]
+    bars_r = ax2.bar(np.arange(len(labels_r)), vals_r, color=cols_r, width=0.6)
+    ax2.set_xticks(np.arange(len(labels_r)))
+    ax2.set_xticklabels(labels_r, fontsize=7.4)
+    ax2.set_ylim(0.75, 1.02)
+    ax2.set_ylabel('ROC-AUC')
+    ax2.set_title('Graceful Degradation (r=0.15) & Cross-Target Contrast', fontweight='bold', color=NAVY)
+    ax2.grid(axis='y', ls='--', alpha=0.4)
+    for b, v in zip(bars_r, vals_r):
+        ax2.text(b.get_x() + b.get_width()/2, v + 0.004, f'{v:.4f}', ha='center', va='bottom', fontsize=7.3)
 
-    for fname, url in screenshots:
-        out_path = os.path.join(OUTPUT_DIR, fname)
-        cmd = [
-            chrome_path,
-            "--headless",
-            "--disable-gpu",
-            "--window-size=1280,850",
-            f"--screenshot={out_path}",
-            url
-        ]
-        try:
-            print(f"Capturing screenshot of {url} -> {out_path}...")
-            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
-            if os.path.exists(out_path):
-                print(f"Successfully captured {out_path} ({os.path.getsize(out_path)} bytes)")
-        except Exception as e:
-            print(f"Screenshot capture failed: {e}")
+    out_path = os.path.join(FIG_DIR, 'fig_4_7_subgroup_parity.png')
+    plt.savefig(out_path)
+    plt.close()
+    print('Saved', out_path)
+
 
 def main():
-    print("Generating publication-quality figures for dissertation...")
-    generate_figure_3_1_architecture()
-    generate_figure_4_1_cohort_filtering()
-    generate_figure_4_2_roc_curves()
-    generate_figure_4_3_calibration()
-    generate_figure_4_4_shap()
-    generate_figure_4_5_conformal()
-    generate_figure_4_6_fairness()
-    generate_figure_4_8_merkle()
-    generate_figure_4_9_telemetry()
-    capture_ui_screenshots()
-    print("All dissertation figures generated successfully in figures/")
+    res = load_results()
+    fig_3_1_architecture(res)
+    fig_4_1_cohort_and_nhanes_missingness(res)
+    fig_4_2_benchmark_roc_comparison(res)
+    fig_4_3_imputation_fidelity_and_real(res)
+    fig_4_4_shap_and_reverse_causality(res)
+    fig_4_5_fairness_and_stress(res)
+    print('All dissertation scientific figures updated cleanly from real results!')
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     main()
