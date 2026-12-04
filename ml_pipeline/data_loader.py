@@ -28,6 +28,28 @@ UCI_EARLY_DIABETES_PATH = os.path.join(DATA_DIR, 'diabetes_data_upload.csv')
 NHANES_DIR = os.path.join(DATA_DIR, 'nhanes')
 
 
+def clean_cardiovascular_data(df: pd.DataFrame) -> pd.DataFrame:
+    """Filters physiologically implausible rows and logs cleaning audit metadata."""
+    cleaned = df.copy()
+    valid_mask = (
+        (cleaned['ap_hi'] >= 60) & (cleaned['ap_hi'] <= 250) &
+        (cleaned['ap_lo'] >= 30) & (cleaned['ap_lo'] <= 160) &
+        (cleaned['ap_hi'] > cleaned['ap_lo']) &
+        (cleaned['height'] >= 120) & (cleaned['height'] <= 220) &
+        (cleaned['weight'] >= 30) & (cleaned['weight'] <= 200)
+    )
+    n_before = len(cleaned)
+    cleaned = cleaned[valid_mask].reset_index(drop=True)
+    n_after = len(cleaned)
+    cleaned.attrs['cleaning_audit'] = {
+        'total_raw_records': n_before,
+        'valid_records_retained': n_after,
+        'outliers_filtered': n_before - n_after,
+        'retention_percentage': round(n_after / max(1, n_before) * 100.0, 2),
+    }
+    return cleaned
+
+
 def load_cardiovascular_dataset(
     filepath: Optional[str] = None,
     max_records: Optional[int] = None,
