@@ -23,9 +23,16 @@ export interface ConformalPredictionBounds {
   calibration_source: string;
 }
 
-// Load real calibrated quantile from ml_export.json (computed on 8,000-record calibration set)
-const CALIBRATED_QUANTILE_95 = modelArtifacts.conformal_calibration?.alpha_005?.quantile ?? 0.0542;
-const CALIBRATION_SET_SIZE = modelArtifacts.conformal_calibration?.alpha_005?.calibration_set_size ?? 8000;
+// Load real calibrated quantile from ml_export.json (computed on 13,995-record held-out calibration split)
+const conformalData = modelArtifacts.conformal_calibration as {
+  quantile_95?: number;
+  calibration_set_size?: number;
+  alpha_005?: { quantile?: number; calibration_set_size?: number };
+};
+const CALIBRATED_QUANTILE_95 =
+  conformalData?.quantile_95 ?? conformalData?.alpha_005?.quantile ?? 0.76781;
+const CALIBRATION_SET_SIZE =
+  conformalData?.calibration_set_size ?? conformalData?.alpha_005?.calibration_set_size ?? 13995;
 
 /**
  * Computes conformal prediction intervals using the real calibrated quantile.

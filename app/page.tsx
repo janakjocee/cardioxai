@@ -1263,7 +1263,7 @@ export default function Home() {
                   </p>
                 </div>
                 <span className="text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-mono">
-                  Test Cohort N=4,000
+                  Test Cohort N={(benchmarks as { metadata?: { test_cohort_size?: number } })?.metadata?.test_cohort_size?.toLocaleString() ?? '13,996'}
                 </span>
               </div>
 
@@ -1456,30 +1456,41 @@ export default function Home() {
                     <Database className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">Authentic Real-World Cohort Provenance & Quality Audit</h3>
+                    <h3 className="text-base font-bold text-slate-900">Authentic Real-World Cohort Provenance &amp; Quality Audit</h3>
                     <p className="text-xs text-slate-500">
-                      Primary CVD Dataset (Kaggle ~70k) • Secondary T2D Transferability Cohort (CDC BRFSS ~71k) • Clinical Cross-Check (UCI 303)
+                      Primary CVD (Kaggle ~70k, undocumented origin) • Real Missingness (CDC NHANES 11,287) • T2D (BRFSS 70.7k) • Cross-Checks (UCI 303 &amp; 520)
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Verified Real-World Datasets
+                    Verified Multi-Cohort Datasets
                   </span>
                 </div>
               </div>
 
               {/* High-Level Overview Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="flex justify-between items-start mb-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Primary CVD Cohort</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">Kaggle / Sulianova</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">Kaggle / Ulianova</span>
                   </div>
-                  <div className="text-2xl font-black text-slate-900">70,000</div>
+                  <div className="text-2xl font-black text-slate-900">69,976</div>
                   <p className="text-xs text-slate-500 mt-1">
-                    Authentic clinical examination cohort; 68,610 valid records retained (98.01% quality retention) after rigorous physiological filtering.
+                    Secondary tabular file (origin undocumented by uploader); 24 duplicates removed, 1,386 implausible records (1.98%) flagged via missingness indicators.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Real Missingness CVD</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-700">CDC NHANES 15–18</span>
+                  </div>
+                  <div className="text-2xl font-black text-slate-900">11,287</div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    MEC adults ≥20 yrs with exact MCQ160B–F CVD status (1,326 cases, 11.75%), authentic item non-response, and exact Framingham labs.
                   </p>
                 </div>
 
@@ -1490,18 +1501,18 @@ export default function Home() {
                   </div>
                   <div className="text-2xl font-black text-slate-900">70,692</div>
                   <p className="text-xs text-slate-500 mt-1">
-                    Behavioral Risk Factor Surveillance System 50-50 balanced split used for Benchmark B7 transferability validation.
+                    Behavioral Risk Factor Surveillance System 50-50 balanced subsample used for Benchmark B7 transferability validation.
                   </p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="flex justify-between items-start mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Clinical Cross-Check</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700">UCI Cleveland</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-600">External Cross-Checks</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700">UCI 303 &amp; 520</span>
                   </div>
-                  <div className="text-2xl font-black text-slate-900">303</div>
+                  <div className="text-2xl font-black text-slate-900">303 / 520</div>
                   <p className="text-xs text-slate-500 mt-1">
-                    Canonical Detrano et al. angiography clinical dataset used as an external comparability baseline floor.
+                    UCI Cleveland angiography cohort (303) plus UCI Early-Stage Diabetes (520, explicitly symptom-based contrast).
                   </p>
                 </div>
               </div>
@@ -1510,41 +1521,41 @@ export default function Home() {
               <div className="mb-6 p-5 rounded-xl border border-slate-200 bg-slate-50/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-3 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  Clinical Plausibility & Outlier Recoding Protocol (Section 3.4.1)
+                  Clinical Plausibility &amp; Outlier Recoding Protocol (Section 3.4.1)
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   <div className="bg-white p-3 rounded-lg border border-slate-200">
                     <span className="text-slate-500 block text-[11px]">Systolic BP (ap_hi):</span>
-                    <span className="font-bold text-slate-800">[70, 240] mmHg</span>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Filters negative and typist values (&gt;10,000)</p>
+                    <span className="font-bold text-slate-800">[60, 250] mmHg</span>
+                    <p className="text-[10px] text-slate-400 mt-0.5">228 implausible entries recoded to NaN</p>
                   </div>
                   <div className="bg-white p-3 rounded-lg border border-slate-200">
                     <span className="text-slate-500 block text-[11px]">Diastolic BP (ap_lo):</span>
-                    <span className="font-bold text-slate-800">[40, 150] mmHg</span>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Filters impossible low and negative pressures</p>
+                    <span className="font-bold text-slate-800">[30, 160] mmHg</span>
+                    <p className="text-[10px] text-slate-400 mt-0.5">1,019 implausible entries recoded to NaN</p>
                   </div>
                   <div className="bg-white p-3 rounded-lg border border-slate-200">
                     <span className="text-slate-500 block text-[11px]">Hemodynamic Logic:</span>
                     <span className="font-bold text-slate-800">ap_hi &gt; ap_lo</span>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Requires positive pulse pressure</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">1,236 inverted cuff entries flagged via is_missing</p>
                   </div>
                   <div className="bg-white p-3 rounded-lg border border-slate-200">
                     <span className="text-slate-500 block text-[11px]">Anthropometrics:</span>
                     <span className="font-bold text-slate-800">H: 120-220 cm, W: 30-200 kg</span>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Physiologically valid adult human limits</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">53 height, 7 weight, 44 BMI outliers recoded</p>
                   </div>
                 </div>
                 <div className="mt-3 text-xs text-slate-600 flex items-center justify-between">
-                  <span>Outliers removed: <strong className="text-slate-800">1,390 records</strong> (1.99% attrition)</span>
-                  <span>Cohort retained: <strong className="text-emerald-700">68,610 authentic patients</strong> (98.01%)</span>
+                  <span>Duplicates removed: <strong className="text-slate-800">24</strong> • Implausible records recoded with flags: <strong className="text-slate-800">1,386 (1.98%)</strong></span>
+                  <span>Retained for leakage-safe CV &amp; 20% test: <strong className="text-emerald-700">69,976 records (99.97%)</strong></span>
                 </div>
               </div>
 
               {/* Primary Cohort Demographic & Clinical Profile Table */}
               <div className="border border-slate-200 rounded-xl overflow-hidden mb-6">
                 <div className="bg-slate-100 px-4 py-2.5 font-bold text-xs text-slate-800 flex justify-between items-center">
-                  <span>Primary CVD Cohort Distributions & Clinical Baseline Statistics</span>
-                  <span className="text-[11px] font-normal text-slate-500">Source: Observational Examination Records</span>
+                  <span>Primary CVD Cohort Distributions &amp; Clinical Baseline Statistics</span>
+                  <span className="text-[11px] font-normal text-slate-500">Source: Secondary Tabular File (Ulianova, 2019; Cross-Sectional)</span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-xs text-left">
@@ -1617,7 +1628,7 @@ export default function Home() {
                       <tr className="bg-indigo-50/40">
                         <td className="py-2.5 px-4 font-bold text-indigo-950">Cardiovascular Disease (cardio)</td>
                         <td className="py-2.5 px-4 text-slate-600">Target Ground Truth</td>
-                        <td className="py-2.5 px-4 font-mono font-bold text-indigo-700">49.47% Positive (33,944 / 68,610)</td>
+                        <td className="py-2.5 px-4 font-mono font-bold text-indigo-700">49.98% Positive (34,972 / 69,976)</td>
                         <td className="py-2.5 px-4 text-slate-500">Balanced 50-50 cohort</td>
                         <td className="py-2.5 px-4 text-indigo-700 font-bold">Binary prediction objective</td>
                       </tr>

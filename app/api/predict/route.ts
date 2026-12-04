@@ -51,6 +51,11 @@ function sigmoid(z: number): number {
   return 1.0 / (1.0 + Math.exp(-z));
 }
 
+function logit(p: number): number {
+  const pc = Math.max(1e-4, Math.min(1 - 1e-4, p));
+  return Math.log(pc / (1.0 - pc));
+}
+
 /**
  * Computes branch probability using real trained LR coefficients.
  * Applies standardization using the training set scaler, then linear model.
@@ -155,8 +160,11 @@ export async function POST(request: Request) {
     );
     const p_l = Number(lifestyleResult.probability.toFixed(4));
 
-    // ─── 5. Meta-Learner Late-Fusion (Real Trained LR) ───
-    const metaRawFeats = [p_c, p_l, r, p_l * r, (p_c - p_l) * r];
+    // ─── 5. Meta-Learner Late-Fusion (Logit Reliability-Gated LR) ───
+    const metaRawFeats =
+      fusionParams.feature_names.length === 2
+        ? [logit(p_c), r * logit(p_l)]
+        : [p_c, p_l, r, p_l * r, (p_c - p_l) * r];
     let z_meta = fusionParams.intercept;
     for (let i = 0; i < metaRawFeats.length; i++) {
       const scaled = (metaRawFeats[i] - fusionParams.scaler_mean[i]) / fusionParams.scaler_scale[i];
@@ -256,19 +264,17 @@ export async function POST(request: Request) {
     }
     const signAgreement = signTotalCount > 0 ? Number((signAgreeCount / signTotalCount).toFixed(2)) : 0;
 
-    // Spearman rank correlation between top-5 SHAP and LIME rankings
-    const shapRanks = topShapFeatures.map((f, i) => ({ feature: f, rank: i + 1 }));
-    const limeRanks = topLimeFeatures.map((f, i) => ({ feature: f, rank: i + 1 }));
+    // Spearman rank correlation between SHAP and LIME across the shared union (properly bounded in [-1, 1])
     let spearmanCorr = 0;
     if (sharedFeatures.length >= 2) {
-      const pairs: Array<[number, number]> = [];
-      for (const feat of sharedFeatures) {
-        const sr = shapRanks.find(r => r.feature === feat)?.rank ?? 0;
-        const lr = limeRanks.find(r => r.feature === feat)?.rank ?? 0;
-        pairs.push([sr, lr]);
-      }
-      const n = pairs.length;
-      const dSq = pairs.reduce((acc, [a, b]) => acc + (a - b) ** 2, 0);
+      const sSorted = [...sharedFeatures].sort((a, b) => topShapFeatures.indexOf(a) - topShapFeatures.indexOf(b));
+      const lSorted = [...sharedFeatures].sort((a, b) => topLimeFeatures.indexOf(a) - topLimeFeatures.indexOf(b));
+      const n = sharedFeatures.length;
+      const dSq = sharedFeatures.reduce((acc, feat) => {
+        const sr = sSorted.indexOf(feat) + 1;
+        const lr = lSorted.indexOf(feat) + 1;
+        return acc + (sr - lr) ** 2;
+      }, 0);
       spearmanCorr = Number((1 - (6 * dSq) / (n * (n * n - 1))).toFixed(2));
     }
 
@@ -508,14 +514,17 @@ function computeFusedPrediction(
   r: number,
   clinicalBranch: { coefficients: number[]; intercept: number; scaler_mean: number[]; scaler_scale: number[] },
   lifestyleBranch: { coefficients: number[]; intercept: number; scaler_mean: number[]; scaler_scale: number[] },
-  fusionParams: { coefficients: number[]; intercept: number; scaler_mean: number[]; scaler_scale: number[] }
+  fusionParams: { coefficients: number[]; intercept: number; scaler_mean: number[]; scaler_scale: number[]; feature_names?: string[] }
 ): number {
   const cResult = computeBranchProbability(clinicalValues, clinicalBranch.coefficients, clinicalBranch.intercept, clinicalBranch.scaler_mean, clinicalBranch.scaler_scale);
   const lResult = computeBranchProbability(lifestyleValues, lifestyleBranch.coefficients, lifestyleBranch.intercept, lifestyleBranch.scaler_mean, lifestyleBranch.scaler_scale);
 
   const p_c = cResult.probability;
   const p_l = lResult.probability;
-  const metaFeats = [p_c, p_l, r, p_l * r, (p_c - p_l) * r];
+  const metaFeats =
+    fusionParams.feature_names?.length === 2
+      ? [logit(p_c), r * logit(p_l)]
+      : [p_c, p_l, r, p_l * r, (p_c - p_l) * r];
 
   let z = fusionParams.intercept;
   for (let i = 0; i < metaFeats.length; i++) {

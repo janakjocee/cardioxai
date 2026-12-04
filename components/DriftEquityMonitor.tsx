@@ -131,9 +131,15 @@ export function DriftEquityMonitor() {
                     {sub.fairness_parity_delta >= 0 ? `+${(sub.fairness_parity_delta * 100).toFixed(1)}%` : `${(sub.fairness_parity_delta * 100).toFixed(1)}%`}
                   </td>
                   <td className="py-2.5 px-4">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      PASSED (DTAC Audit OK)
-                    </span>
+                    {sub.parity_compliant ? (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        PASSED (&lt;5% Delta)
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        FLAGGED (&gt;5% Disparity)
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -118,7 +118,7 @@ class ProductionInferenceTracker {
         inferences_logged: sg.sample_size,
         mean_predicted_risk: BASELINE_MEAN + (sg.delta_recall_vs_pooled * 0.3),
         false_negative_rate: Number((1.0 - sg.recall).toFixed(4)),
-        fairness_parity_delta: Number((sg.delta_recall_vs_pooled * 100).toFixed(2)),
+        fairness_parity_delta: Number(sg.delta_recall_vs_pooled.toFixed(4)),
         parity_compliant: !sg.parity_flag  // parity_flag=true means disparity detected
       });
     }
