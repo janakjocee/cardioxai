@@ -126,7 +126,7 @@ def fig_3_1_architecture(res):
 
 
 def fig_4_1_cohort_and_nhanes_missingness(res):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), facecolor='white', gridspec_kw={'width_ratios': [1.0, 1.35]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.0), facecolor='white', gridspec_kw={'width_ratios': [1.05, 1.3], 'wspace': 0.34})
 
     # Left: Cohort sizes & Plausibility retention across Kaggle and NHANES
     ca = res['kaggle_cleaning_audit']
@@ -137,24 +137,25 @@ def fig_4_1_cohort_and_nhanes_missingness(res):
     ax1.set_title('Cohort Selection & Leakage-Safe Split Protocol', fontweight='bold', color=NAVY, pad=8)
 
     boxes = [
-        (0.5, 8.2, 9.0, 1.3, '#f1f5f9', '#475569',
+        (0.2, 8.15, 9.6, 1.45, '#f1f5f9', '#475569',
          f"Primary Kaggle CVD: N={ca['raw_records']:,} raw -> {ca['after_dedup']:,} dedup (-{ca['exact_duplicates_removed']} dups)\n"
          f"Plausibility flagged to NaN w/ indicators: {ca['records_with_any_implausible_value']:,} ({ca['implausible_rate_pct']}%)"),
-        (0.5, 6.2, 9.0, 1.3, '#dbeafe', '#2563eb',
-         "Kaggle Split (Stratified): 60% Train (41,985) | 20% Cal (13,995) | 20% Held-out Test (13,996)\n"
-         "All imputation, scaling, and interaction centering fit strictly inside training folds"),
-        (0.5, 4.1, 9.0, 1.5, '#ecfdf5', '#059669',
-         f"CDC NHANES 2015-2018 (MCQ160B-F CVD): N={nh['total_adults_mec']:,} examined adults >=20y\n"
-         f"Prevalent CVD cases: {nh['cvd_cases']:,} (11.75% unweighted | 9.09% WTMEC4YR survey-weighted)"),
-        (0.5, 1.9, 9.0, 1.5, '#fef3c7', '#d97706',
-         f"NHANES Complete-Case Retention (S0): {nh['s0_complete_case_retention']['train_complete_case']:,}/{nh['s0_complete_case_retention']['train_raw']:,} "
-         f"({nh['s0_complete_case_retention']['train_retention_pct']}%)\nMissingness-aware S3_ReliefF_KNN restores 100% of n=11,287 adults"),
-        (0.5, 0.2, 9.0, 1.1, '#f5f3ff', '#7c3aed',
-         "Secondary Transferability: BRFSS T2D (70,692) + NHANES T2D (17.63%) +\nUCI Cleveland (303) + UCI Early Diabetes Symptom-Based Contrast (520)"),
+        (0.2, 6.15, 9.6, 1.45, '#dbeafe', '#2563eb',
+         "Kaggle Split: 60% Train (41,985) | 20% Cal (13,995) | 20% Test (13,996)\n"
+         "Imputation, scaling & centring fitted strictly inside train folds"),
+        (0.2, 4.10, 9.6, 1.50, '#ecfdf5', '#059669',
+         f"CDC NHANES 2015–2018 (MCQ160B–F): N={nh['total_adults_mec']:,} adults >=20y\n"
+         f"CVD cases: {nh['cvd_cases']:,} (11.75% unweighted | 9.09% WTMEC4YR weighted)"),
+        (0.2, 2.00, 9.6, 1.50, '#fef3c7', '#d97706',
+         f"NHANES Complete-Case (S0): {nh['s0_complete_case_retention']['train_complete_case']:,}/{nh['s0_complete_case_retention']['train_raw']:,} "
+         f"({nh['s0_complete_case_retention']['train_retention_pct']}%)\nReliefF-KNN restores 100% of n=11,287 adults"),
+        (0.2, 0.20, 9.6, 1.25, '#f5f3ff', '#7c3aed',
+         "Transferability: BRFSS T2D (70,692) + NHANES T2D (17.63%)\n"
+         "+ UCI Cleveland (303) & UCI Early Diabetes Contrast (520)"),
     ]
     for x, y, w, h, fc, ec, txt in boxes:
-        ax1.add_patch(patches.FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.15', facecolor=fc, edgecolor=ec, lw=1.2))
-        ax1.text(x + w / 2, y + h / 2, txt, ha='center', va='center', fontsize=7.6, color='#0f172a')
+        ax1.add_patch(patches.FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.12', facecolor=fc, edgecolor=ec, lw=1.2))
+        ax1.text(x + w / 2, y + h / 2, txt, ha='center', va='center', fontsize=7.2, color='#0f172a')
 
     # Right: Real NHANES missingness percentages bar chart
     mr = nh['missingness_rates_pct']
@@ -233,7 +234,7 @@ def fig_4_2_benchmark_roc_comparison(res):
 
 
 def fig_4_3_imputation_fidelity_and_real(res):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6), facecolor='white')
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.7), facecolor='white', gridspec_kw={'wspace': 0.44})
 
     # Left: Synthetic MAR 30% NRMSE vs KS Distance (Beretta & Santaniello confirmation)
     syn = [r for r in res['synthetic_missingness_s1_s3'] if r['mechanism'] == 'MAR' and r['rate_pct'] == 30]
