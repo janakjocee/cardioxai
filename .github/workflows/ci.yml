@@ -8,7 +8,7 @@ on:
 
 jobs:
   python-tests:
-    name: ML Pipeline & Standalone Tests
+    name: ML Pipeline, Statistical & Real-Time Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -23,13 +23,13 @@ jobs:
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install scikit-learn pandas numpy scipy
+          pip install scikit-learn pandas numpy scipy shap lime
 
-      - name: Run Test Suite
+      - name: Run Automated Test Suite
         run: |
-          python -m unittest discover -s tests
+          python -m unittest discover -s tests -v
 
-      - name: Test Standalone Bundle Execution
+      - name: Verify Standalone Clinical Bundle
         run: |
           python complete_system_bundle.py
 
