@@ -98,14 +98,14 @@ export function evaluateGenomicModality(input: GenomicSNPInput): GenomicRiskAsse
       {
         locus: 'Chromosome 9p21.3 (CDKN2A/B)',
         variant_id: 'rs10757274',
-        patient_genotype: `${input.snp_9p21_rs10757274} risk alleles (A)`,
+        patient_genotype: `${input.snp_9p21_rs10757274} ${input.snp_9p21_rs10757274 === 1 ? 'risk allele' : 'risk alleles'} (A)`,
         odds_ratio: Math.round(Math.exp(input.snp_9p21_rs10757274 * BETA_9P21) * 100) / 100,
         impact: input.snp_9p21_rs10757274 > 0 ? 'Accelerates vascular cell senescence' : 'Neutral'
       },
       {
         locus: 'LPA Gene (Lipoprotein(a))',
         variant_id: 'rs10455872',
-        patient_genotype: `${input.snp_lpa_rs10455872} risk alleles`,
+        patient_genotype: `${input.snp_lpa_rs10455872} ${input.snp_lpa_rs10455872 === 1 ? 'risk allele' : 'risk alleles'}`,
         odds_ratio: Math.round(Math.exp(input.snp_lpa_rs10455872 * BETA_LPA) * 100) / 100,
         impact: input.snp_lpa_rs10455872 > 0 ? 'Elevated pro-thrombotic Lp(a) levels' : 'Neutral'
       },

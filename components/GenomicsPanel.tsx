@@ -201,7 +201,7 @@ export function GenomicsPanel({ onGenomicProbChange }: GenomicsPanelProps) {
                   <td className="py-1.5 px-2 font-bold text-slate-900">{al.locus}</td>
                   <td className="py-1.5 px-2 font-mono text-slate-600">{al.variant_id}</td>
                   <td className="py-1.5 px-2">{al.patient_genotype}</td>
-                  <td className="py-1.5 px-2 font-bold text-teal-800">{al.odds_ratio}x</td>
+                  <td className="py-1.5 px-2 font-bold text-teal-800">{al.odds_ratio.toFixed(2)}×</td>
                   <td className="py-1.5 px-2 text-slate-600">{al.impact}</td>
                 </tr>
               ))}

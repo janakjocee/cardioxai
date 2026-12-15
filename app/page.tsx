@@ -119,6 +119,7 @@ export default function Home() {
   type TabId = 'assessment' | 'telemetry' | 'ble' | 'smart' | 'genomics' | 'drift' | 'fhir' | 'audit' | 'xai' | 'counterfactual' | 'benchmarks' | 'fairness' | 'cohort' | 'report';
   const [activeTab, setActiveTab] = useState<TabId>('assessment');
   const [targetDisease, setTargetDisease] = useState<'cvd' | 'diabetes'>('cvd');
+  const [coverageLevel, setCoverageLevel] = useState<0.90 | 0.95>(0.95);
 
   // Patient inputs
   const [patientData, setPatientData] = useState({
@@ -160,13 +161,13 @@ export default function Home() {
   }, []);
 
   // Compute prediction whenever patient data changes
-  const runPrediction = React.useCallback(async (dataToPredict: typeof patientData, isCounterfactual = false) => {
+  const runPrediction = React.useCallback(async (dataToPredict: typeof patientData & Record<string, unknown>, isCounterfactual = false) => {
     try {
       if (!isCounterfactual) setLoading(true);
       const res = await fetch('/api/predict', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dataToPredict),
+        body: JSON.stringify({ ...dataToPredict, coverage_level: coverageLevel }),
       });
       const data = await res.json();
       if (!isCounterfactual) {
@@ -179,7 +180,7 @@ export default function Home() {
     } finally {
       if (!isCounterfactual) setLoading(false);
     }
-  }, []);
+  }, [coverageLevel]);
 
   useEffect(() => {
     runPrediction(patientData);
@@ -227,9 +228,9 @@ export default function Home() {
         age_years: 46,
         gender: 1,
         height: 162,
-        weight: 70,
-        ap_hi: 132,
-        ap_lo: 85,
+        weight: 68,
+        ap_hi: 124,
+        ap_lo: 80,
         cholesterol: 2,
         gluc: 1,
         smoke: 0,
@@ -276,7 +277,7 @@ export default function Home() {
                   CardioXAI
                 </span>
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Late-Fusion v1.4
+                  Late-Fusion v2.4
                 </span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
@@ -441,6 +442,20 @@ export default function Home() {
                 </button>
               </div>
             </div>
+
+            {results?.data_quality && !results.data_quality.plausible && (
+              <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-3 text-xs text-red-900 shadow-sm">
+                <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-red-950">Physiological Plausibility Warning — Reliability Weight Penalised</div>
+                  <ul className="list-disc pl-4 space-y-0.5 text-red-800">
+                    {results.data_quality.warnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
 
             {/* Split Screen: Form on Left, Late-Fusion Visualizer on Right */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -829,7 +844,7 @@ export default function Home() {
                         />
                       </div>
                       <span className="text-[10px] text-slate-500 mt-1 block">
-                        Features: BP, Cholesterol, Fasting Glucose, Hemodynamics & Interactions
+                        Features: Age, Sex, Anthropometrics, BP, Cholesterol, Glucose &amp; Hemodynamics
                       </span>
                     </div>
 
@@ -851,7 +866,7 @@ export default function Home() {
                         />
                       </div>
                       <span className="text-[10px] text-slate-500 mt-1 block">
-                        Features: Smoking, Alcohol intake, Physical activity, Diet index
+                        Features: Age, Sex, Smoking, Alcohol, Physical Activity &amp; Diet Index
                       </span>
                     </div>
 
@@ -877,17 +892,41 @@ export default function Home() {
                       </span>
                     </div>
 
-                    {/* Distribution-Free Conformal Prediction Bounds (95% Finite-Sample Coverage) */}
+                    {/* Distribution-Free Conformal Prediction Bounds (90% / 95% Finite-Sample Coverage) */}
                     {results?.conformal && (
                       <div className="bg-gradient-to-br from-indigo-50/70 to-blue-50/50 p-3.5 rounded-xl border border-indigo-200">
-                        <div className="flex justify-between items-center text-xs mb-1">
+                        <div className="flex flex-wrap justify-between items-center gap-2 text-xs mb-1">
                           <span className="font-bold text-indigo-950 flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-                            Conformal Prediction (95% Coverage)
+                            Conformal ({(coverageLevel * 100).toFixed(0)}% Coverage)
                           </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
-                            {results.conformal.certainty_tier}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <div className="inline-flex rounded-md bg-white border border-indigo-200 p-0.5 text-[10px] font-semibold">
+                              <button
+                                type="button"
+                                onClick={() => setCoverageLevel(0.90)}
+                                className={`px-1.5 py-0.5 rounded transition-colors ${coverageLevel === 0.90 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                              >
+                                90%
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setCoverageLevel(0.95)}
+                                className={`px-1.5 py-0.5 rounded transition-colors ${coverageLevel === 0.95 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                              >
+                                95%
+                              </button>
+                            </div>
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                              results.conformal.certainty_tier === 'HIGH_CERTAINTY'
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                : results.conformal.certainty_tier === 'MODERATE_CERTAINTY'
+                                  ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                                  : 'bg-amber-100 text-amber-800 border-amber-200'
+                            }`}>
+                              {results.conformal.certainty_tier}
+                            </span>
+                          </div>
                         </div>
                         <div className="flex items-baseline justify-between mt-1.5">
                           <span className="text-xs text-slate-600">Empirical Interval:</span>
@@ -905,14 +944,12 @@ export default function Home() {
                           />
                         </div>
                         <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                          <span>Spread (Width): {(results.conformal.interval_width * 100).toFixed(1)}%</span>
-                          <span>Finite-sample distribution-free</span>
+                          <span>Width: {(results.conformal.interval_width * 100).toFixed(1)}%</span>
+                          <span>{results.conformal.calibration_source || 'Finite-sample distribution-free'}</span>
                         </div>
-                        {results.conformal.alert && (
-                          <div className="mt-2 text-[10px] p-1.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                            ⚠️ {results.conformal.alert}
-                          </div>
-                        )}
+                        <p className="mt-2 text-[10px] p-1.5 rounded bg-white/80 text-slate-700 border border-indigo-100">
+                          {results.conformal.clinical_interpretation || results.conformal.alert}
+                        </p>
                       </div>
                     )}
                   </div>
