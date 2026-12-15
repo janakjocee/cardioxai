@@ -171,6 +171,36 @@ export function parseBloodPressureData(value: DataView): BLEBloodPressureData {
   };
 }
 
+interface WebBluetoothCharacteristic {
+  startNotifications: () => Promise<WebBluetoothCharacteristic>;
+  readValue: () => Promise<DataView>;
+  addEventListener: (type: string, listener: (event: Event & { target: { value: DataView } }) => void) => void;
+}
+
+interface WebBluetoothService {
+  getCharacteristic: (uuid: string | number) => Promise<WebBluetoothCharacteristic>;
+}
+
+interface BluetoothRemoteGATTServer {
+  connected?: boolean;
+  connect: () => Promise<BluetoothRemoteGATTServer>;
+  disconnect: () => void;
+  getPrimaryService: (uuid: string | number) => Promise<WebBluetoothService>;
+}
+
+interface BluetoothDevice {
+  id?: string;
+  name?: string;
+  gatt: BluetoothRemoteGATTServer;
+  addEventListener: (type: string, listener: () => void) => void;
+}
+
+interface NavigatorWithBluetooth extends Navigator {
+  bluetooth?: {
+    requestDevice: (options: unknown) => Promise<BluetoothDevice>;
+  };
+}
+
 /**
  * High-level Web Bluetooth Peripheral Connection Manager.
  */
@@ -222,7 +252,12 @@ export class WebBLEManager {
     }
 
     try {
-      this.device = await navigator.bluetooth.requestDevice({
+      const bleNavigator = navigator as NavigatorWithBluetooth;
+      if (!bleNavigator.bluetooth) {
+        this.updateState({ lastError: 'Web Bluetooth API not available on navigator.' });
+        return false;
+      }
+      this.device = await bleNavigator.bluetooth.requestDevice({
         filters: [
           { services: [GATT_SERVICES.HEART_RATE] },
           { services: [GATT_SERVICES.BLOOD_PRESSURE] },

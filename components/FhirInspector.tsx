@@ -14,11 +14,26 @@ import {
 } from 'lucide-react';
 import { generateSampleFHIRBundle, FHIRBundle } from '@/lib/fhir';
 
+interface FhirInspectorOutput {
+  provenance?: {
+    patient_name?: string;
+    patient_id?: string;
+  };
+  cardioxai_result?: {
+    predictions?: {
+      fused_probability?: number;
+      risk_tier?: string;
+    };
+  };
+  fhir_risk_assessment?: unknown;
+  [key: string]: unknown;
+}
+
 export function FhirInspector() {
   const [fhirInput, setFhirInput] = useState<string>(
     JSON.stringify(generateSampleFHIRBundle(), null, 2)
   );
-  const [responseOutput, setResponseOutput] = useState<Record<string, unknown> | null>(null);
+  const [responseOutput, setResponseOutput] = useState<FhirInspectorOutput | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 

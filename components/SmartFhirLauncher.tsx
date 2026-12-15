@@ -14,11 +14,11 @@ import {
   Lock,
   Layers
 } from 'lucide-react';
-import { createMockSMARTSession, SMARTTokenResponse } from '@/lib/smart_fhir';
+import { createMockSMARTSession, SMARTSessionPreview } from '@/lib/smart_fhir';
 
 export function SmartFhirLauncher() {
   const [selectedEhr, setSelectedEhr] = useState<'Epic Systems' | 'Cerner Millennium' | 'NHS Digital'>('Epic Systems');
-  const [session, setSession] = useState<Record<string, unknown> | null>(null);
+  const [session, setSession] = useState<SMARTSessionPreview | null>(null);
   const [isAuthorizing, setIsAuthorizing] = useState(false);
 
   const handleSimulateEhrLaunch = () => {

@@ -65,10 +65,24 @@ export function buildSMARTAuthorizeUrl(
   return `${authEndpoint}?${params.toString()}`;
 }
 
+export interface SMARTSessionPreview {
+  ehr_vendor: 'Epic Systems' | 'Cerner Millennium' | 'NHS Digital';
+  fhir_base_url: string;
+  patient_id: string;
+  patient_name: string;
+  clinician_name: string;
+  encounter_id: string;
+  scopes_granted: string[];
+  authorized_at: string;
+  expires_at: string;
+}
+
 /**
  * Generates a mock SMART on FHIR Session for testing EHR integration in development or demo.
  */
-export function createMockSMARTSession(ehrName: 'Epic Systems' | 'Cerner Millennium' | 'NHS Digital') {
+export function createMockSMARTSession(
+  ehrName: 'Epic Systems' | 'Cerner Millennium' | 'NHS Digital'
+): SMARTSessionPreview {
   const now = new Date();
   return {
     ehr_vendor: ehrName,
