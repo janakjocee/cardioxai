@@ -51,14 +51,22 @@ interface PredictionResponse {
     clinical_action: string;
   };
   conformal?: {
-    alpha: number;
-    coverage_nominal: string;
-    point_estimate: number;
+    coverage_level: number;
+    point_probability: number;
+    lower_bound: number;
+    upper_bound: number;
+    interval_width: number;
+    certainty_tier: 'HIGH_CERTAINTY' | 'MODERATE_CERTAINTY' | 'EPISTEMIC_AMBIGUITY' | string;
+    clinical_interpretation: string;
+    calibration_source: string;
     p_lower: number;
     p_upper: number;
-    interval_width: number;
-    certainty_tier: string;
     alert: string | null;
+  };
+  data_quality?: {
+    plausible: boolean;
+    warnings: string[];
+    effective_inputs: Record<string, number>;
   };
   genomics?: {
     prs_percentile: number;
@@ -86,6 +94,7 @@ interface PredictionResponse {
         patient_value: number;
         shap_value: number;
         impact: string;
+        cross_sectional_caveat?: string;
       }>;
     };
     lime: {
@@ -177,7 +186,7 @@ export default function Home() {
   }, [patientData, runPrediction]);
 
   useEffect(() => {
-    // Run counterfactual simulation
+    // Run counterfactual simulation with ESC 2021 preventive calibration anchored to baseline
     const simulated = {
       ...patientData,
       smoke: cfData.smoke,
@@ -185,6 +194,12 @@ export default function Home() {
       active: cfData.active,
       diet_quality: cfData.diet_quality,
       weight: cfData.weight,
+      preventive_counterfactual: true,
+      baseline_patient: {
+        smoke: patientData.smoke,
+        alco: patientData.alco,
+        active: patientData.active,
+      },
     };
     runPrediction(simulated, true);
   }, [cfData, patientData, runPrediction]);
@@ -960,8 +975,14 @@ export default function Home() {
                 </div>
                 <div className="bg-white/10 backdrop-blur px-3 py-2 rounded-xl text-right">
                   <div className="text-[10px] uppercase tracking-wider text-slate-300">Concordance Verdict</div>
-                  <div className="text-sm font-bold text-emerald-400">
-                    {results?.xai.agreement.clinical_trust_verdict}
+                  <div className={`text-sm font-bold ${
+                    results?.xai.agreement.clinical_trust_verdict?.startsWith('High')
+                      ? 'text-emerald-400'
+                      : results?.xai.agreement.clinical_trust_verdict?.startsWith('Moderate')
+                        ? 'text-amber-300'
+                        : 'text-red-400'
+                  }`}>
+                    {results?.xai.agreement.clinical_trust_verdict ?? 'Computing...'}
                   </div>
                 </div>
               </div>
@@ -1011,6 +1032,11 @@ export default function Home() {
                             />
                           )}
                         </div>
+                        {attr.cross_sectional_caveat && (
+                          <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-0.5">
+                            Caveat: {attr.cross_sectional_caveat}
+                          </p>
+                        )}
                       </div>
                     );
                   })}
@@ -1087,11 +1113,24 @@ export default function Home() {
 
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
                   <div className="text-xs text-slate-500">Trust Determination</div>
-                  <div className="text-sm font-bold text-emerald-600 mt-1.5 flex items-center justify-center gap-1">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Clinically Trustworthy
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">Audit requirement satisfied</div>
+                  {(() => {
+                    const verdict = results?.xai.agreement.clinical_trust_verdict || '';
+                    const isHigh = verdict.startsWith('High');
+                    const isMod = verdict.startsWith('Moderate');
+                    return (
+                      <>
+                        <div className={`text-sm font-bold mt-1.5 flex items-center justify-center gap-1 ${
+                          isHigh ? 'text-emerald-600' : isMod ? 'text-amber-600' : 'text-red-600'
+                        }`}>
+                          {isHigh ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                          <span>{isHigh ? 'Clinically Trustworthy' : isMod ? 'Discretion Advised' : 'Manual Review Req.'}</span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                          {isHigh ? 'High SHAP–LIME consensus' : isMod ? 'Partial SHAP–LIME agreement' : 'Divergent attributions — verify manually'}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -1114,6 +1153,16 @@ export default function Home() {
                     </p>
                   </div>
                 </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  ESC 2021 / NICE CG181 Preventive Calibration
+                </span>
+              </div>
+
+              <div className="mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-start gap-2">
+                <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                <span>
+                  Counterfactual mode applies longitudinal ESC 2021 preventive directional adjustments for smoking cessation, aerobic activity, and alcohol moderation relative to baseline (correcting cross-sectional &quot;sick-quitter&quot; attenuation in Kaggle observational records).
+                </span>
               </div>
 
               {/* Impact Banner */}

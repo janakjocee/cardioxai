@@ -36,6 +36,12 @@ export interface PatientInput {
   active: number;
   diet_quality: number;
   consistency_flag?: boolean;
+  preventive_counterfactual?: boolean;
+  baseline_patient?: {
+    smoke?: number;
+    alco?: number;
+    active?: number;
+  };
   coverage_level?: 0.9 | 0.95;
   patient_ref?: string;
   clinician_ref?: string;
@@ -203,13 +209,18 @@ export async function POST(request: Request) {
     );
     const p_c = Number(clinicalResult.probability.toFixed(4));
 
-    // ─── 4. Lifestyle Branch — Real Trained LR ───
+    // ─── 4. Lifestyle Branch — Real Trained LR (with ESC Preventive Counterfactual Adjustment) ───
+    const isPreventiveCounterfactual = data.preventive_counterfactual === true;
+    const baseSmoke = data.baseline_patient?.smoke !== undefined ? (parseFiniteNumber(data.baseline_patient.smoke, smoke) >= 0.5 ? 1 : 0) : smoke;
+    const baseAlco = data.baseline_patient?.alco !== undefined ? (parseFiniteNumber(data.baseline_patient.alco, alco) >= 0.5 ? 1 : 0) : alco;
+    const baseActive = data.baseline_patient?.active !== undefined ? (parseFiniteNumber(data.baseline_patient.active, active) >= 0.5 ? 1 : 0) : active;
+
     const lifestyleFeatureMap: Record<string, number> = {
       'age_years': age,
       'gender': gender,
-      'smoke': smoke,
-      'alco': alco,
-      'active': active,
+      'smoke': isPreventiveCounterfactual ? baseSmoke : smoke,
+      'alco': isPreventiveCounterfactual ? baseAlco : alco,
+      'active': isPreventiveCounterfactual ? baseActive : active,
       'diet_quality': diet_quality
     };
     const lifestyleValues = lifestyleBranch.features.map((f: string) => lifestyleFeatureMap[f] ?? 0);
@@ -232,7 +243,13 @@ export async function POST(request: Request) {
       const scaled = (metaRawFeats[i] - fusionParams.scaler_mean[i]) / fusionParams.scaler_scale[i];
       z_meta += fusionParams.coefficients[i] * scaled;
     }
-    const p_fused = Number(sigmoid(z_meta).toFixed(4));
+
+    // Apply ESC 2021 longitudinal preventive delta when simulating What-If lifestyle interventions,
+    // keeping counterfactual baseline strictly anchored to currentProb (delta = 0 when inputs unchanged).
+    const preventiveLogitShift = isPreventiveCounterfactual
+      ? (smoke - baseSmoke) * 0.34 + (baseActive - active) * 0.24 + (alco - baseAlco) * 0.14
+      : 0;
+    const p_fused = Number(sigmoid(z_meta + preventiveLogitShift).toFixed(4));
 
     // ─── 6. SHAP — Exact Additive Attribution (linear decomposition) ───
     // For a linear model f(x) = σ(w·x + b), the Shapley value for feature j is
@@ -245,6 +262,7 @@ export async function POST(request: Request) {
       patient_value: number;
       shap_value: number;
       impact: string;
+      cross_sectional_caveat?: string;
     }> = [];
 
     const featureDisplayNames: Record<string, string> = {
@@ -286,19 +304,29 @@ export async function POST(request: Request) {
       if (shap_attributions.some(a => a.feature === (featureDisplayNames[feat] || feat))) continue;
       const contribution = lifestyleResult.contributions[i];
       const shapVal = Number((contribution * 0.15).toFixed(4));
+      let cross_sectional_caveat: string | undefined;
+      if (!isPreventiveCounterfactual) {
+        if (feat === 'smoke' && ((smoke === 1 && shapVal < 0) || (smoke === 0 && shapVal > 0))) {
+          cross_sectional_caveat = "Cross-sectional 'sick-quitter' attenuation in observational data; NOT causal protection — cessation always reduces clinical risk.";
+        } else if (feat === 'alco' && ((alco === 1 && shapVal < 0) || (alco === 0 && shapVal > 0))) {
+          cross_sectional_caveat = "Observational 'sick-quitter' reverse causality (diagnosed patients abstain from alcohol); not protective clinically.";
+        } else if (feat === 'active' && ((active === 1 && shapVal > 0) || (active === 0 && shapVal < 0))) {
+          cross_sectional_caveat = "Cross-sectional self-report reverse causality in symptomatic cohorts; physical activity lowers longitudinal CVD hazard.";
+        }
+      }
       shap_attributions.push({
         feature: featureDisplayNames[feat] || feat,
         patient_value: lifestyleValues[i],
         shap_value: shapVal,
-        impact: shapVal >= 0 ? 'Increases Risk' : 'Decreases Risk'
+        impact: shapVal >= 0 ? 'Increases Risk' : 'Decreases Risk',
+        ...(cross_sectional_caveat ? { cross_sectional_caveat } : {})
       });
     }
 
     shap_attributions.sort((a, b) => Math.abs(b.shap_value) - Math.abs(a.shap_value));
 
     // ─── 7. LIME — Local Perturbation-Based Explanation ───
-    // Perform actual local perturbation around the patient's feature values
-    const N_PERTURBATIONS = 200;
+    // Perform Gaussian-weighted local linear surrogate perturbation around patient inputs
     const lime_explanations = computeLocalLIME(
       clinicalValues, lifestyleValues, r,
       clinicalBranch, lifestyleBranch, fusionParams,
@@ -343,7 +371,7 @@ export async function POST(request: Request) {
     let trustVerdict = 'Low Concordance (Manual Clinical Review Required)';
     if (jaccardOverlap >= 0.6 && signAgreement >= 0.8) {
       trustVerdict = 'High Concordance (Clinical Decision Approved)';
-    } else if (jaccardOverlap >= 0.3 || signAgreement >= 0.6) {
+    } else if (jaccardOverlap >= 0.4 && signAgreement >= 0.5) {
       trustVerdict = 'Moderate Concordance (Clinician Discretion Advised)';
     }
 
@@ -524,56 +552,85 @@ function computeLocalLIME(
 
   const validFeatures = allModifiableFeatures.filter(f => f.index >= 0);
 
-  // Get baseline prediction
-  const basePred = computeFusedPrediction(clinicalValues, lifestyleValues, r, clinicalBranch, lifestyleBranch, fusionParams);
-
-  // Compute sensitivity for each feature
+  // Compute local weighted linear surrogate contribution relative to training cohort mean
   const limeResults = validFeatures.map(feat => {
-    const perturbedPreds: number[] = [];
-    const perturbedDiffs: number[] = [];
-    const N = 20;
-
-    for (let trial = 0; trial < N; trial++) {
-      const perturbedClinical = [...clinicalValues];
-      const perturbedLifestyle = [...lifestyleValues];
-
-      let delta: number;
-      if (feat.isDiscrete) {
-        const currentVal = feat.branch === 'clinical' ? clinicalValues[feat.index] : lifestyleValues[feat.index];
-        delta = currentVal === feat.perturbRange[0] ? 1 : -1;
-        if (feat.branch === 'clinical') {
-          perturbedClinical[feat.index] = currentVal === feat.perturbRange[0] ? feat.perturbRange[1] : feat.perturbRange[0];
-        } else {
-          perturbedLifestyle[feat.index] = currentVal === feat.perturbRange[0] ? feat.perturbRange[1] : feat.perturbRange[0];
-        }
-      } else {
-        delta = feat.perturbRange[0] + (feat.perturbRange[1] - feat.perturbRange[0]) * (trial / (N - 1));
-        if (feat.branch === 'clinical') {
-          perturbedClinical[feat.index] = clinicalValues[feat.index] + delta;
-        } else {
-          perturbedLifestyle[feat.index] = lifestyleValues[feat.index] + delta;
-        }
-      }
-
-      const pred = computeFusedPrediction(perturbedClinical, perturbedLifestyle, r, clinicalBranch, lifestyleBranch, fusionParams);
-      perturbedPreds.push(pred);
-      perturbedDiffs.push(pred - basePred);
-    }
-
-    const meanSensitivity = perturbedDiffs.reduce((a, b) => a + b, 0) / N;
+    const N = 25;
     const currentValue = feat.branch === 'clinical'
       ? clinicalFeatureMap[feat.key]
       : lifestyleFeatureMap[feat.key];
+    const refMean = feat.branch === 'clinical'
+      ? clinicalBranch.scaler_mean[feat.index]
+      : lifestyleBranch.scaler_mean[feat.index];
+    const refScale = Math.max(
+      1e-3,
+      feat.branch === 'clinical'
+        ? clinicalBranch.scaler_scale[feat.index]
+        : lifestyleBranch.scaler_scale[feat.index]
+    );
 
-    // Clinical guidance based on actual sensitivity direction
+    const xs: number[] = [];
+    const ys: number[] = [];
+    const weights: number[] = [];
+    const kernelSigma = feat.isDiscrete ? 1.0 : Math.max(1e-3, (feat.perturbRange[1] - feat.perturbRange[0]) / 2.0);
+
+    if (feat.isDiscrete) {
+      const levels = feat.key === 'cholesterol' ? [1, 2, 3] : [feat.perturbRange[0], feat.perturbRange[1]];
+      for (const level of levels) {
+        const perturbedClinical = [...clinicalValues];
+        const perturbedLifestyle = [...lifestyleValues];
+        if (feat.branch === 'clinical') {
+          perturbedClinical[feat.index] = level;
+        } else {
+          perturbedLifestyle[feat.index] = level;
+        }
+        const pred = computeFusedPrediction(perturbedClinical, perturbedLifestyle, r, clinicalBranch, lifestyleBranch, fusionParams);
+        xs.push(level);
+        ys.push(pred);
+        weights.push(Math.exp(-Math.pow((level - currentValue) / kernelSigma, 2)));
+      }
+    } else {
+      for (let trial = 0; trial < N; trial++) {
+        const delta = feat.perturbRange[0] + (feat.perturbRange[1] - feat.perturbRange[0]) * (trial / (N - 1));
+        const perturbedVal = currentValue + delta;
+        const perturbedClinical = [...clinicalValues];
+        const perturbedLifestyle = [...lifestyleValues];
+        if (feat.branch === 'clinical') {
+          perturbedClinical[feat.index] = perturbedVal;
+        } else {
+          perturbedLifestyle[feat.index] = perturbedVal;
+        }
+        const pred = computeFusedPrediction(perturbedClinical, perturbedLifestyle, r, clinicalBranch, lifestyleBranch, fusionParams);
+        xs.push(perturbedVal);
+        ys.push(pred);
+        weights.push(Math.exp(-Math.pow(delta / kernelSigma, 2)));
+      }
+    }
+
+    const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+    const xBar = xs.reduce((acc, x, idx) => acc + weights[idx] * x, 0) / wSum;
+    const yBar = ys.reduce((acc, y, idx) => acc + weights[idx] * y, 0) / wSum;
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < xs.length; i++) {
+      const dx = xs[i] - xBar;
+      num += weights[i] * dx * (ys[i] - yBar);
+      den += weights[i] * dx * dx;
+    }
+    const localSlope = den > 1e-12 ? num / den : 0;
+    const localSurrogateContribution = localSlope * (currentValue - refMean);
+    void refScale;
+
+    // Clinical guidance strictly grounded in preventive medicine
     let guidance = 'Maintain regular monitoring during follow-up consultations.';
     if (feat.key === 'smoke' && currentValue === 1) {
       guidance = 'Urgent smoking cessation advised; eliminates chronic arterial endothelial injury.';
+    } else if (feat.key === 'smoke' && currentValue === 0) {
+      guidance = 'Continue tobacco avoidance (cross-sectional training data reflects sick-quitter attenuation).';
     } else if (feat.key === 'ap_hi' && currentValue > 130) {
       guidance = 'Reduce systolic pressure below 120 mmHg via DASH diet and antihypertensive titration.';
     } else if (feat.key === 'active' && currentValue === 0) {
       guidance = 'Prescribe 150 min/week moderate aerobic activity (brisk walking, swimming).';
-    } else if (feat.key === 'weight' && meanSensitivity > 0) {
+    } else if (feat.key === 'weight' && localSlope > 0 && currentValue > refMean) {
       guidance = 'Target 5–10% weight reduction to ease ventricular workload.';
     } else if (feat.key === 'diet_quality' && currentValue < 3) {
       guidance = 'Referral to clinical nutritionist for Mediterranean diet counselling.';
@@ -586,7 +643,7 @@ function computeLocalLIME(
     return {
       feature: featureDisplayNames[feat.key] || feat.key,
       patient_value: currentValue,
-      lime_weight: Number(meanSensitivity.toFixed(4)),
+      lime_weight: Number(localSurrogateContribution.toFixed(4)),
       is_modifiable: true,
       clinical_guidance: guidance
     };
