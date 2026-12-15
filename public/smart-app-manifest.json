@@ -1,10 +1,10 @@
 {
   "client_name": "CardioXAI Decision Support System",
   "client_id": "cardioxai-cds-samd",
-  "client_uri": "https://cardioxai-umber.vercel.app",
-  "logo_uri": "https://cardioxai-umber.vercel.app/icon.png",
+  "client_uri": "https://cardioxaiia.vercel.app",
+  "logo_uri": "https://cardioxaiia.vercel.app/icon.png",
   "redirect_uris": [
-    "https://cardioxai-umber.vercel.app/launch",
+    "https://cardioxaiia.vercel.app/launch",
     "http://localhost:3000/launch"
   ],
   "contacts": [

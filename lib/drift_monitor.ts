@@ -165,9 +165,14 @@ export function evaluateProductionDrift(auditCount?: number): AlgorithmicDriftSu
   const minRecall = Math.min(...allRecalls, 1.0);
   const fourFifthsMet = (minRecall / maxRecall) >= 0.80;
 
+  const evaluatedCohortSize = sexSubgroups.reduce(
+    (acc, sg) => acc + (sg.inferences_logged || 0),
+    0
+  );
+
   return {
     monitoring_window_days: 30,
-    total_inferences_audited: totalCount > 0 ? totalCount : Object.values(FAIRNESS_SUBGROUPS).reduce((acc: number, sg: unknown) => acc + ((sg as { sample_size: number }).sample_size || 0), 0),
+    total_inferences_audited: evaluatedCohortSize + totalCount,
     population_stability_index: psi,
     drift_status: status,
     drift_interpretation: interpretation,
