@@ -20,6 +20,8 @@ import modelArtifacts from '@/public/ml_export.json';
  * (Lundberg & Lee, 2017, Theorem 1).
  */
 
+export type AuditSourceChannel = 'wearable_telemetry' | 'ehr_fhir_bundle' | 'ambulatory_portal' | 'emergency_icu';
+
 export interface PatientInput {
   age_years: number;
   gender: number;
@@ -34,10 +36,20 @@ export interface PatientInput {
   active: number;
   diet_quality: number;
   consistency_flag?: boolean;
+  coverage_level?: 0.9 | 0.95;
+  patient_ref?: string;
+  clinician_ref?: string;
+  source_channel?: AuditSourceChannel;
   snp_9p21?: 0 | 1 | 2;
   snp_lpa?: 0 | 1 | 2;
   apoe_genotype?: 'e3/e3' | 'e3/e4' | 'e4/e4' | 'e2/e3' | 'e2/e4';
   family_history?: boolean;
+}
+
+function parseFiniteNumber(raw: unknown, fallback: number): number {
+  if (raw === null || raw === undefined || raw === '') return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : fallback;
 }
 
 // ─── Load real trained model artifacts from ml_export.json ───
@@ -84,22 +96,72 @@ export async function POST(request: Request) {
   try {
     const data: PatientInput = await request.json();
 
-    const age = Number(data.age_years) || 52;
-    const gender = Number(data.gender) || 1;
-    const height = Number(data.height) || 165;
-    const weight = Number(data.weight) || 72;
-    const ap_hi = Number(data.ap_hi) || 125;
-    const ap_lo = Number(data.ap_lo) || 80;
-    const cholesterol = Number(data.cholesterol) || 1;
-    const gluc = Number(data.gluc) || 1;
-    const smoke = Number(data.smoke) || 0;
-    const alco = Number(data.alco) || 0;
-    const active = Number(data.active) || 1;
-    const diet_quality = Number(data.diet_quality) || 3;
+    const age_raw = parseFiniteNumber(data.age_years, 52);
+    const gender_raw = parseFiniteNumber(data.gender, 1);
+    const height_raw = parseFiniteNumber(data.height, 165);
+    const weight_raw = parseFiniteNumber(data.weight, 72);
+    const ap_hi_raw = parseFiniteNumber(data.ap_hi, 125);
+    const ap_lo_raw = parseFiniteNumber(data.ap_lo, 80);
+    const cholesterol = Math.min(3, Math.max(1, Math.round(parseFiniteNumber(data.cholesterol, 1))));
+    const gluc = Math.min(3, Math.max(1, Math.round(parseFiniteNumber(data.gluc, 1))));
+    const smoke = parseFiniteNumber(data.smoke, 0) >= 0.5 ? 1 : 0;
+    const alco = parseFiniteNumber(data.alco, 0) >= 0.5 ? 1 : 0;
+    const active = parseFiniteNumber(data.active, 1) >= 0.5 ? 1 : 0;
+    const diet_quality = Math.min(5, Math.max(1, parseFiniteNumber(data.diet_quality, 3)));
+    const gender = gender_raw === 2 ? 2 : 1;
 
-    // ─── 1. Feature Engineering (mirrors ml_pipeline/feature_engineering.py) ───
+    // ─── 1. Physiological Plausibility Validation & Feature Engineering ───
+    const validation_warnings: string[] = [];
+    let plausibilityPenalty = 0;
+
+    let age = age_raw;
+    if (age < 18 || age > 100) {
+      validation_warnings.push(`Age ${age_raw} yrs outside adult validation range [18–100 yrs]; clamped for inference.`);
+      age = Math.min(100, Math.max(18, age_raw));
+      plausibilityPenalty += 0.15;
+    }
+
+    let height = height_raw;
+    if (height < 120 || height > 220) {
+      validation_warnings.push(`Height ${height_raw} cm outside adult plausibility range [120–220 cm]; clamped and reliability penalised.`);
+      height = Math.min(220, Math.max(120, height_raw));
+      plausibilityPenalty += 0.25;
+    }
+
+    let weight = weight_raw;
+    if (weight < 30 || weight > 200) {
+      validation_warnings.push(`Weight ${weight_raw} kg outside adult plausibility range [30–200 kg]; clamped and reliability penalised.`);
+      weight = Math.min(200, Math.max(30, weight_raw));
+      plausibilityPenalty += 0.25;
+    }
+
+    let ap_hi = ap_hi_raw;
+    if (ap_hi < 60 || ap_hi > 250) {
+      validation_warnings.push(`Systolic BP ${ap_hi_raw} mmHg outside physiological range [60–250 mmHg]; clamped and reliability penalised.`);
+      ap_hi = Math.min(250, Math.max(60, ap_hi_raw));
+      plausibilityPenalty += 0.20;
+    }
+
+    let ap_lo = ap_lo_raw;
+    if (ap_lo < 30 || ap_lo > 160) {
+      validation_warnings.push(`Diastolic BP ${ap_lo_raw} mmHg outside physiological range [30–160 mmHg]; clamped and reliability penalised.`);
+      ap_lo = Math.min(160, Math.max(30, ap_lo_raw));
+      plausibilityPenalty += 0.20;
+    }
+
+    if (ap_hi <= ap_lo) {
+      validation_warnings.push(`Inverted or zero pulse pressure detected (${ap_hi}/${ap_lo} mmHg; systolic must exceed diastolic). Verify cuff reading immediately.`);
+      plausibilityPenalty += 0.30;
+    }
+
     const h_m = height / 100.0;
-    const bmi = Number((weight / (h_m * h_m)).toFixed(2));
+    let bmi = Number((weight / (h_m * h_m)).toFixed(2));
+    if (bmi < 12 || bmi > 70) {
+      validation_warnings.push(`Derived BMI ${bmi} kg/m² outside extreme clinical range [12–70]; clamped for numerical stability.`);
+      bmi = Number(Math.min(70, Math.max(12, bmi)).toFixed(2));
+      plausibilityPenalty += 0.15;
+    }
+
     const pulse_pressure = ap_hi - ap_lo;
     const map_val = Number((ap_lo + pulse_pressure / 3.0).toFixed(2));
 
@@ -110,7 +172,7 @@ export async function POST(request: Request) {
     const age_x_ap_hi = Number(((age / 50.0) * (ap_hi / 120.0)).toFixed(3));
 
     // ─── 2. Lifestyle Reliability Score r ∈ [0.4, 1.0] ───
-    let r = 1.0;
+    let r = 1.0 - plausibilityPenalty;
     if (smoke === 1 && alco === 1 && diet_quality === 5) r -= 0.15;
     if (bmi > 40 && ap_hi > 175 && active === 1) r -= 0.12;
     if (data.consistency_flag === false) r -= 0.10;
@@ -292,22 +354,44 @@ export async function POST(request: Request) {
       clinical_trust_verdict: trustVerdict
     };
 
-    // ─── 9. Risk Stratification ───
+    // ─── 9. Risk Stratification & Patient-Specific Clinical Action ───
     let risk_tier = 'Low Risk';
     let risk_color = 'emerald';
-    let clinical_action = 'Routine annual check-up; encourage continued healthy lifestyle.';
+    let clinical_action = active === 0
+      ? 'Routine annual review; initiate 150 min/week moderate aerobic exercise.'
+      : 'Routine annual check-up; encourage continued healthy lifestyle.';
+
+    const buildHighRiskActions = () => {
+      const actions: string[] = [];
+      if (ap_hi >= 135 || ap_lo >= 85) actions.push('antihypertensive review');
+      if (smoke === 1) actions.push('smoking cessation clinic');
+      if (cholesterol >= 2 || gluc >= 2) actions.push('fasting lipid & HbA1c optimisation');
+      if (active === 0) actions.push('supervised exercise prescription');
+      if (actions.length === 0) actions.push('focused cardiovascular risk-factor review');
+      return `Multifactorial intervention: ${actions.join(', ')}, and 3-month review.`;
+    };
+
     if (p_fused >= 0.75) {
       risk_tier = 'Critical Stage Risk';
       risk_color = 'red';
-      clinical_action = 'Immediate cardiology consult, comprehensive ECG, lipid panel, and aggressive pharmacotherapy.';
+      clinical_action = 'Immediate cardiology consult, comprehensive ECG, lipid panel, and guideline-directed pharmacotherapy.';
     } else if (p_fused >= 0.50) {
       risk_tier = 'High Risk';
       risk_color = 'amber';
-      clinical_action = 'Multifactorial intervention: antihypertensive review, smoking cessation clinic, and 3-month review.';
+      clinical_action = buildHighRiskActions();
     } else if (p_fused >= 0.25) {
       risk_tier = 'Moderate Risk';
       risk_color = 'blue';
-      clinical_action = 'Lifestyle optimization: dietary counseling, structured exercise, and biannual blood pressure tracking.';
+      const modActions = [
+        smoke === 1 ? 'structured smoking cessation support' : null,
+        active === 0 ? 'structured 150 min/week aerobic activity' : null,
+        'dietary counselling and biannual blood pressure tracking',
+      ].filter(Boolean);
+      clinical_action = `Lifestyle optimisation: ${modActions.join(', ')}.`;
+    }
+
+    if (validation_warnings.length > 0) {
+      clinical_action = `Verify out-of-range measurements before clinical action. ${clinical_action}`;
     }
 
     // ─── 10. Conformal Prediction (real calibrated quantile) ───
@@ -323,9 +407,9 @@ export async function POST(request: Request) {
 
     // ─── 12. Cryptographic Audit ───
     const auditRecord = globalAuditStore.append(
-      (data as Record<string, unknown>).patient_ref as string || 'CLINIC-PATIENT',
-      (data as Record<string, unknown>).clinician_ref as string || 'ATTENDING-MD',
-      ((data as Record<string, unknown>).source_channel as AuditSourceChannel) || 'ambulatory_portal',
+      data.patient_ref || 'CLINIC-PATIENT',
+      data.clinician_ref || 'ATTENDING-MD',
+      data.source_channel || 'ambulatory_portal',
       { age, gender, height, weight, ap_hi, ap_lo, cholesterol, gluc, smoke, alco, active, diet_quality },
       {
         fused_probability: p_fused,
@@ -336,8 +420,6 @@ export async function POST(request: Request) {
         clinical_action
       }
     );
-
-    type AuditSourceChannel = 'wearable_telemetry' | 'ehr_fhir_bundle' | 'ambulatory_portal' | 'emergency_icu';
 
     const formattedConformal = {
       ...conformal_bounds,
@@ -366,6 +448,11 @@ export async function POST(request: Request) {
         risk_tier,
         risk_color,
         clinical_action
+      },
+      data_quality: {
+        plausible: validation_warnings.length === 0,
+        warnings: validation_warnings,
+        effective_inputs: { age, gender, height, weight, bmi, ap_hi, ap_lo, pulse_pressure, active, smoke, alco, diet_quality },
       },
       features: {
         bmi,
