@@ -395,7 +395,8 @@ export async function POST(request: Request) {
     }
 
     // ─── 10. Conformal Prediction (real calibrated quantile) ───
-    const conformal_bounds = computeConformalRiskInterval(p_fused, r, pulse_pressure, 0.95);
+    const requestedCoverage = data.coverage_level === 0.9 ? 0.90 : 0.95;
+    const conformal_bounds = computeConformalRiskInterval(p_fused, r, pulse_pressure, requestedCoverage);
 
     // ─── 11. Genomic Assessment ───
     const genomic_assessment = evaluateGenomicModality({

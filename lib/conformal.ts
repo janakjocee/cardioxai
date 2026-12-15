@@ -26,11 +26,14 @@ export interface ConformalPredictionBounds {
 // Load real calibrated quantile from ml_export.json (computed on 13,995-record held-out calibration split)
 const conformalData = modelArtifacts.conformal_calibration as {
   quantile_95?: number;
+  quantile_90?: number;
   calibration_set_size?: number;
   alpha_005?: { quantile?: number; calibration_set_size?: number };
 };
 const CALIBRATED_QUANTILE_95 =
   conformalData?.quantile_95 ?? conformalData?.alpha_005?.quantile ?? 0.76781;
+const CALIBRATED_QUANTILE_90 =
+  conformalData?.quantile_90 ?? 0.680419;
 const CALIBRATION_SET_SIZE =
   conformalData?.calibration_set_size ?? conformalData?.alpha_005?.calibration_set_size ?? 13995;
 
@@ -49,7 +52,7 @@ export function computeConformalRiskInterval(
   coverageLevel: number = 0.95
 ): ConformalPredictionBounds {
   // The calibrated quantile already provides the base coverage guarantee
-  const baseHalfWidth = CALIBRATED_QUANTILE_95;
+  const baseHalfWidth = coverageLevel <= 0.90 ? CALIBRATED_QUANTILE_90 : CALIBRATED_QUANTILE_95;
 
   // Expand interval for degraded data quality (reliability < 1.0)
   const reliabilityPenalty = (1.0 - Math.min(1.0, Math.max(0.4, reliabilityScore))) * 0.12;
@@ -64,14 +67,24 @@ export function computeConformalRiskInterval(
   const width = Math.round((upper - lower) * 1000) / 1000;
 
   let certaintyTier: ConformalPredictionBounds['certainty_tier'] = 'HIGH_CERTAINTY';
+  const activeQuantile = coverageLevel <= 0.90 ? CALIBRATED_QUANTILE_90 : CALIBRATED_QUANTILE_95;
+  const quantileTag = coverageLevel <= 0.90 ? 'q̂₉₀' : 'q̂₉₅';
   let interpretation = `High statistical certainty. Calibrated on ${CALIBRATION_SET_SIZE} held-out patient records. The true outcome falls within this range with ≥${(coverageLevel * 100).toFixed(0)}% finite-sample guarantee.`;
 
-  if (width > 0.20) {
+  const boundaryDist = Math.abs(pointProb - 0.50);
+  if (reliabilityScore < 0.85 || pulsePressure > 80 || (boundaryDist <= 0.12 && width >= 0.65)) {
     certaintyTier = 'EPISTEMIC_AMBIGUITY';
-    interpretation = `High epistemic uncertainty (interval width: ${(width * 100).toFixed(1)}%). Degraded data quality or physiological instability detected. Order confirmatory serum troponin or coronary CT before clinical action.`;
-  } else if (width > 0.12) {
+    interpretation = reliabilityScore < 0.85
+      ? `Epistemic ambiguity (r=${reliabilityScore.toFixed(2)} < 0.85): degraded or implausible input telemetry. Verify cuff reading & lifestyle history before clinical escalation.`
+      : pulsePressure > 80
+        ? `Epistemic ambiguity (pulse pressure ${pulsePressure} mmHg > 80): arterial stiffness volatility warrants ambulatory BP confirmation.`
+        : `Epistemic ambiguity (p=${(pointProb * 100).toFixed(1)}% straddles 50% decision threshold): order confirmatory lipid/troponin review before pharmacological escalation.`;
+  } else if (reliabilityScore >= 0.95 && pulsePressure <= 75 && boundaryDist >= 0.28) {
+    certaintyTier = 'HIGH_CERTAINTY';
+    interpretation = `High diagnostic certainty (clean telemetry, decisive separation from 50% decision threshold; ≥${(coverageLevel * 100).toFixed(0)}% finite-sample coverage).`;
+  } else {
     certaintyTier = 'MODERATE_CERTAINTY';
-    interpretation = `Moderate statistical confidence (interval width: ${(width * 100).toFixed(1)}%). Suitable for outpatient lifestyle triage and standard clinical review.`;
+    interpretation = `Moderate statistical certainty (interval width: ${(width * 100).toFixed(1)}%). Suitable for outpatient lifestyle triage and structured clinical review.`;
   }
 
   return {
@@ -82,6 +95,6 @@ export function computeConformalRiskInterval(
     interval_width: width,
     certainty_tier: certaintyTier,
     clinical_interpretation: interpretation,
-    calibration_source: `Calibrated on ${CALIBRATION_SET_SIZE}-record held-out set (q̂₉₅ = ${CALIBRATED_QUANTILE_95.toFixed(4)})`
+    calibration_source: `Calibrated on ${CALIBRATION_SET_SIZE}-record held-out set (${quantileTag} = ${activeQuantile.toFixed(4)})`
   };
 }
