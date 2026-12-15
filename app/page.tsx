@@ -40,7 +40,66 @@ import { SmartFhirLauncher } from '@/components/SmartFhirLauncher';
 import { GenomicsPanel } from '@/components/GenomicsPanel';
 import { DriftEquityMonitor } from '@/components/DriftEquityMonitor';
 
+interface BenchmarksData {
+  metadata?: {
+    test_cohort_size?: number;
+  };
+  benchmarks?: Record<
+    string,
+    {
+      name: string;
+      roc_auc: number;
+      accuracy: number;
+      recall: number;
+      precision: number;
+      brier_score: number;
+    }
+  >;
+  algo_comparison?: Record<
+    string,
+    {
+      roc_auc: number;
+      accuracy: number;
+      recall: number;
+      f1_score: number;
+    }
+  >;
+  delong_tests?: {
+    confirmatory_b1_vs_b2?: {
+      auc_difference: number;
+      z_statistic: number;
+      p_value: number;
+    };
+  };
+  confidence_intervals_b3?: {
+    roc_auc_ci?: number[];
+    accuracy_ci?: number[];
+    recall_ci?: number[];
+  };
+  fairness_audit?: {
+    disparities_detected?: boolean;
+    subgroups?: Record<
+      string,
+      {
+        sample_size: number;
+        roc_auc: number;
+        accuracy: number;
+        recall: number;
+        delta_recall_vs_pooled: number;
+        parity_flag: boolean;
+      }
+    >;
+  };
+}
+
 interface PredictionResponse {
+  audit_provenance?: {
+    record_id: string;
+    timestamp: string;
+    merkle_signature: string;
+    model_version: string;
+    chain_sequence: number;
+  };
   predictions: {
     clinical_branch_probability: number;
     lifestyle_branch_probability: number;
@@ -150,7 +209,9 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<PredictionResponse | null>(null);
   const [cfResults, setCfResults] = useState<PredictionResponse | null>(null);
-  const [benchmarks, setBenchmarks] = useState<Record<string, unknown> | null>(null);
+  const [benchmarks, setBenchmarks] = useState<BenchmarksData | null>(null);
+  const predictAbortRef = React.useRef<AbortController | null>(null);
+  const cfAbortRef = React.useRef<AbortController | null>(null);
 
   // Fetch benchmark data once on mount
   useEffect(() => {
@@ -160,25 +221,33 @@ export default function Home() {
       .catch(err => console.error('Failed to load benchmarks', err));
   }, []);
 
-  // Compute prediction whenever patient data changes
+  // Compute prediction whenever patient data changes (cancelling superseded requests)
   const runPrediction = React.useCallback(async (dataToPredict: typeof patientData & Record<string, unknown>, isCounterfactual = false) => {
+    const controllerRef = isCounterfactual ? cfAbortRef : predictAbortRef;
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
     try {
       if (!isCounterfactual) setLoading(true);
       const res = await fetch('/api/predict', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...dataToPredict, coverage_level: coverageLevel }),
+        signal: controller.signal,
       });
       const data = await res.json();
+      if (controller.signal.aborted) return;
       if (!isCounterfactual) {
         setResults(data);
       } else {
         setCfResults(data);
       }
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       console.error('Prediction failed', err);
     } finally {
-      if (!isCounterfactual) setLoading(false);
+      if (!isCounterfactual && !controller.signal.aborted) setLoading(false);
     }
   }, [coverageLevel]);
 
@@ -363,9 +432,9 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Tab Navigation */}
+        {/* Tab Navigation — Responsive wrapped grid so all 14 views remain visible */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100">
-          <nav role="tablist" aria-label="CardioXAI feature tabs" className="flex space-x-1 sm:space-x-3 overflow-x-auto py-2 text-sm font-medium">
+          <nav role="tablist" aria-label="CardioXAI feature tabs" className="flex flex-wrap gap-1.5 py-2 text-sm font-medium">
             {[
               { id: 'assessment', label: 'Patient Assessment & Late Fusion', icon: Activity },
               { id: 'telemetry', label: 'Live Telemetry & Wearables', icon: Radio, highlight: true },
@@ -391,7 +460,7 @@ export default function Home() {
                   aria-selected={isActive}
                   aria-controls={`panel-${tab.id}`}
                   onClick={() => setActiveTab(tab.id as TabId)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg whitespace-nowrap text-xs transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg whitespace-nowrap text-xs transition-all ${
                     isActive
                       ? 'bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100 shadow-sm'
                       : tab.highlight
@@ -795,11 +864,11 @@ export default function Home() {
                           className="transition-all duration-700 ease-out"
                         />
                       </svg>
-                      <div className="absolute text-center">
-                        <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center pointer-events-none">
+                        <span className="text-3xl font-extrabold text-slate-900 tracking-tight leading-none">
                           {(currentProb * 100).toFixed(1)}%
                         </span>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="text-[10px] font-bold uppercase tracking-wide leading-tight text-slate-600 mt-1 max-w-[112px]">
                           {results?.predictions.risk_tier ?? 'Calculating...'}
                         </div>
                       </div>
@@ -1358,30 +1427,30 @@ export default function Home() {
                 <table className="min-w-full text-xs text-left">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase font-semibold">
-                      <th className="py-3 px-4">Config ID</th>
-                      <th className="py-3 px-4">Architecture / Modality</th>
-                      <th className="py-3 px-4">ROC-AUC</th>
-                      <th className="py-3 px-4">Accuracy</th>
-                      <th className="py-3 px-4">Recall</th>
-                      <th className="py-3 px-4">Precision</th>
-                      <th className="py-3 px-4">Brier Score</th>
+                      <th className="py-2.5 px-3">Config ID</th>
+                      <th className="py-2.5 px-3">Architecture / Modality</th>
+                      <th className="py-2.5 px-3">ROC-AUC</th>
+                      <th className="py-2.5 px-3">Accuracy</th>
+                      <th className="py-2.5 px-3">Recall</th>
+                      <th className="py-2.5 px-3">Precision</th>
+                      <th className="py-2.5 px-3">Brier Score</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {benchmarks?.benchmarks && Object.entries(benchmarks.benchmarks).map(([key, val]: [string, any]) => {
+                    {benchmarks?.benchmarks && Object.entries(benchmarks.benchmarks).map(([key, val]) => {
                       const isProposed = key.includes('B3');
                       return (
                         <tr key={key} className={isProposed ? 'bg-indigo-50/60 font-semibold' : 'hover:bg-slate-50'}>
-                          <td className="py-3 px-4 flex items-center gap-1.5">
-                            {isProposed && <Award className="w-4 h-4 text-indigo-600" />}
+                          <td className="py-2.5 px-3 flex items-center gap-1.5 whitespace-nowrap">
+                            {isProposed && <Award className="w-4 h-4 text-indigo-600 shrink-0" />}
                             <span className="font-mono">{key.replace('_', ' ')}</span>
                           </td>
-                          <td className="py-3 px-4 text-slate-600">{val.name}</td>
-                          <td className="py-3 px-4 font-bold text-slate-900">{(val.roc_auc).toFixed(4)}</td>
-                          <td className="py-3 px-4">{((val.accuracy) * 100).toFixed(2)}%</td>
-                          <td className="py-3 px-4">{((val.recall) * 100).toFixed(2)}%</td>
-                          <td className="py-3 px-4">{((val.precision) * 100).toFixed(2)}%</td>
-                          <td className="py-3 px-4 font-mono">{val.brier_score.toFixed(4)}</td>
+                          <td className="py-2.5 px-3 text-slate-600">{val.name}</td>
+                          <td className="py-2.5 px-3 font-bold text-slate-900">{val.roc_auc.toFixed(4)}</td>
+                          <td className="py-2.5 px-3">{(val.accuracy * 100).toFixed(2)}%</td>
+                          <td className="py-2.5 px-3">{(val.recall * 100).toFixed(2)}%</td>
+                          <td className="py-2.5 px-3">{(val.precision * 100).toFixed(2)}%</td>
+                          <td className="py-2.5 px-3 font-mono">{val.brier_score.toFixed(4)}</td>
                         </tr>
                       );
                     })}
@@ -1390,17 +1459,17 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Algorithm Comparison on Proposed Architecture */}
+            {/* Algorithm Comparison on Early Fusion (B2) vs Proposed Architecture */}
             <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
               <h3 className="text-sm font-bold text-slate-900 mb-1">
-                Machine Learning Algorithm Comparison on Late-Fusion Architecture
+                5×3 CV-Tuned Base Learner Comparison on Joint Feature Set (B2 Early Fusion)
               </h3>
               <p className="text-xs text-slate-500 mb-4">
-                Evaluating Logistic Regression, Decision Trees, Random Forests, and SVM (Section 3.7)
+                Comparing Logistic Regression, Decision Trees, Random Forests, and RBF SVM on B2 (for reference alongside B3 Late-Fusion meta-learner)
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                {benchmarks?.algo_comparison && Object.entries(benchmarks.algo_comparison).map(([name, metrics]: [string, any]) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {benchmarks?.algo_comparison && Object.entries(benchmarks.algo_comparison).map(([name, metrics]) => (
                   <div key={name} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-xs font-bold text-slate-800">{name}</span>
@@ -1419,7 +1488,7 @@ export default function Home() {
                       </div>
                       <div className="flex justify-between text-slate-600">
                         <span>F1-Score:</span>
-                        <span className="font-medium text-slate-900">{(metrics.f1_score).toFixed(4)}</span>
+                        <span className="font-medium text-slate-900">{metrics.f1_score.toFixed(4)}</span>
                       </div>
                     </div>
                   </div>
@@ -1438,9 +1507,13 @@ export default function Home() {
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="font-bold text-slate-900 mb-1">Confirmatory Test: B1 (Clinical-Only) vs B2 (Early Fusion)</div>
                   <div className="space-y-1 text-slate-600 mt-2">
-                    <div>AUC Difference: <span className="font-mono font-bold text-slate-900">{benchmarks?.delong_tests?.confirmatory_b1_vs_b2?.auc_difference}</span></div>
-                    <div>Z-Statistic: <span className="font-mono">{benchmarks?.delong_tests?.confirmatory_b1_vs_b2?.z_statistic}</span></div>
-                    <div>p-value: <span className="font-mono font-semibold text-indigo-600">{benchmarks?.delong_tests?.confirmatory_b1_vs_b2?.p_value}</span></div>
+                    <div>AUC Difference: <span className="font-mono font-bold text-slate-900">{benchmarks?.delong_tests?.confirmatory_b1_vs_b2?.auc_difference !== undefined ? `+${benchmarks.delong_tests.confirmatory_b1_vs_b2.auc_difference.toFixed(4)}` : '—'}</span></div>
+                    <div>Z-Statistic: <span className="font-mono">{benchmarks?.delong_tests?.confirmatory_b1_vs_b2?.z_statistic?.toFixed(2) ?? '—'}</span></div>
+                    <div>p-value: <span className="font-mono font-semibold text-indigo-600">{(() => {
+                      const p = benchmarks?.delong_tests?.confirmatory_b1_vs_b2?.p_value;
+                      if (p === undefined) return '—';
+                      return p < 0.0001 ? p.toExponential(2) : p.toFixed(4);
+                    })()}</span></div>
                     <div className="text-[11px] text-slate-500 italic mt-1">Evaluated at alpha=0.05 without adjustment</div>
                   </div>
                 </div>
@@ -1448,9 +1521,9 @@ export default function Home() {
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="font-bold text-slate-900 mb-1">B3 (Proposed Late-Fusion) 95% Bootstrap Confidence Intervals</div>
                   <div className="space-y-1 text-slate-600 mt-2">
-                    <div>ROC-AUC: <span className="font-mono font-bold text-slate-900">[{benchmarks?.confidence_intervals_b3?.roc_auc_ci?.join(', ')}]</span></div>
-                    <div>Accuracy: <span className="font-mono">[{benchmarks?.confidence_intervals_b3?.accuracy_ci?.join(', ')}]</span></div>
-                    <div>Recall: <span className="font-mono">[{benchmarks?.confidence_intervals_b3?.recall_ci?.join(', ')}]</span></div>
+                    <div>ROC-AUC: <span className="font-mono font-bold text-slate-900">[{benchmarks?.confidence_intervals_b3?.roc_auc_ci?.map(v => v.toFixed(4)).join(', ') ?? '—'}]</span></div>
+                    <div>Accuracy: <span className="font-mono">[{benchmarks?.confidence_intervals_b3?.accuracy_ci?.map(v => v.toFixed(4)).join(', ') ?? '—'}]</span></div>
+                    <div>Recall: <span className="font-mono">[{benchmarks?.confidence_intervals_b3?.recall_ci?.map(v => v.toFixed(4)).join(', ') ?? '—'}]</span></div>
                     <div className="text-[11px] text-slate-500 italic mt-1">2,000 replicate non-parametric bootstrap</div>
                   </div>
                 </div>
@@ -1497,8 +1570,7 @@ export default function Home() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {benchmarks?.fairness_audit?.subgroups && Object.entries((benchmarks as Record<string, Record<string, Record<string, unknown>>>).fairness_audit.subgroups).map(([name, rawData]: [string, unknown]) => {
-                      const data = rawData as { sample_size: number; roc_auc: number; accuracy: number; recall: number; delta_recall_vs_pooled: number; parity_flag: boolean };
+                    {benchmarks?.fairness_audit?.subgroups && Object.entries(benchmarks.fairness_audit.subgroups).map(([name, data]) => {
                       const deltaPercent = Math.abs(data.delta_recall_vs_pooled * 100);
                       const hasParity = data.parity_flag === true;
                       return (
@@ -1774,8 +1846,12 @@ export default function Home() {
                 </p>
               </div>
               <div className="text-right text-xs">
-                <div className="font-semibold text-slate-800">Date: {new Date().toLocaleDateString()}</div>
-                <div className="text-slate-500">Ref ID: CVD-{patientData.age_years}-{Math.floor(Math.random() * 8999 + 1000)}</div>
+                <div className="font-semibold text-slate-800">
+                  Date: {results?.audit_provenance?.timestamp ? new Date(results.audit_provenance.timestamp).toLocaleDateString() : 'Active Assessment'}
+                </div>
+                <div className="text-slate-500">
+                  Ref ID: {results?.audit_provenance?.record_id ?? `CVD-${patientData.age_years}-${patientData.ap_hi}-${patientData.ap_lo}`}
+                </div>
                 <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200">
                   Clinical Audit Stamp OK
                 </span>

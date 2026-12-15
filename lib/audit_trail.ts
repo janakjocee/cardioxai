@@ -183,7 +183,7 @@ export function verifyAuditChain(chain: AuditRecord[]): AuditChainVerificationRe
   };
 }
 
-// In-Memory Ring Buffer Ledger for Real-Time Runtime Sessions
+// Ephemeral Serverless Ring-Buffer Ledger (per runtime instance; initialized cleanly with deterministic genesis seed records)
 class AuditTrailStore {
   private chain: AuditRecord[] = [];
   private archivedCount = 0;
