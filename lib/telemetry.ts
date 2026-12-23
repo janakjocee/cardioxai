@@ -148,7 +148,7 @@ export class TelemetryStreamSimulator {
     const movingSbp = Math.round((this.sbpHistory.reduce((a, b) => a + b, 0) / this.sbpHistory.length) * 10) / 10;
     const movingDbp = Math.round((this.dbpHistory.reduce((a, b) => a + b, 0) / this.dbpHistory.length) * 10) / 10;
 
-    // Real-Time Reliability Score computation (Section 3.6.2)
+    // Real-Time Reliability Score computation
     let r = 1.0;
     if (sensorQuality < 0.6) {
       r -= 0.35; // Sensor contact degradation penalty
@@ -156,7 +156,7 @@ export class TelemetryStreamSimulator {
     if (motion > 3 && pp > 80) {
       r -= 0.20; // High motion artifact discrepancy
     }
-    r = Math.max(0.40, Math.min(1.0, Math.round(r * 100) / 100));
+    r = Math.max(0.10, Math.min(1.0, Math.round(r * 100) / 100));
 
     // Real-time Late-Fusion calculation
     const h_m = this.baseHeight / 100.0;

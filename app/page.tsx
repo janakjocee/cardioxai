@@ -256,7 +256,7 @@ export default function Home() {
   }, [patientData, runPrediction]);
 
   useEffect(() => {
-    // Run counterfactual simulation with ESC 2021 preventive calibration anchored to baseline
+    // Evaluate genuine trained cross-sectional model sensitivity on user slider inputs (no synthetic offsets)
     const simulated = {
       ...patientData,
       smoke: cfData.smoke,
@@ -264,12 +264,6 @@ export default function Home() {
       active: cfData.active,
       diet_quality: cfData.diet_quality,
       weight: cfData.weight,
-      preventive_counterfactual: true,
-      baseline_patient: {
-        smoke: patientData.smoke,
-        alco: patientData.alco,
-        active: patientData.active,
-      },
     };
     runPrediction(simulated, true);
   }, [cfData, patientData, runPrediction]);
@@ -348,9 +342,9 @@ export default function Home() {
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                   Late-Fusion v2.4
                 </span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
-                  Calibrated (70k Cohort)
+                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-ping" />
+                  Research Prototype (Non-Causal)
                 </span>
               </div>
               <p className="text-xs text-slate-500">
@@ -449,7 +443,7 @@ export default function Home() {
               { id: 'benchmarks', label: 'Benchmark Matrix (B0–B7)', icon: BarChart3 },
               { id: 'fairness', label: 'Fairness & Subgroup Audit', icon: Scale },
               { id: 'cohort', label: '70k Cohort & Provenance', icon: Database },
-              { id: 'report', label: 'Clinical Consultation Summary', icon: FileText },
+              { id: 'report', label: 'Research Risk Summary', icon: FileText },
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -884,7 +878,7 @@ export default function Home() {
                         ? 'bg-blue-50 text-blue-800 border-blue-200'
                         : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     }`}>
-                      <p className="font-semibold mb-0.5">Clinical Protocol Guidance:</p>
+                      <p className="font-semibold mb-0.5">Research Risk Tier Note (Non-Diagnostic):</p>
                       <p>{results?.predictions.clinical_action}</p>
                     </div>
                   </div>
@@ -957,7 +951,7 @@ export default function Home() {
                         />
                       </div>
                       <span className="text-[10px] text-slate-500 mt-1 block">
-                        Encodes internal consistency, plausibility, and data completeness (r ∈ [0.40, 1.0])
+                        Encodes internal consistency, plausibility, and data completeness (r ∈ [0.10, 1.00])
                       </span>
                     </div>
 
@@ -1073,17 +1067,17 @@ export default function Home() {
                   <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
                     Dual XAI Audit Framework
                   </span>
-                  <h2 className="text-lg font-bold mt-2">SHAP Global Audit & LIME Point-of-Care Explanations</h2>
+                  <h2 className="text-lg font-bold mt-2">SHAP Cohort Reference &amp; LIME Local Sensitivity (Non-Causal)</h2>
                   <p className="text-xs text-slate-300 mt-1 max-w-2xl">
-                    SHAP calculates additive feature importance relative to the population expectation, while LIME generates
-                    a sparse local decision surrogate isolating actionable, modifiable lifestyle interventions for clinical consultations.
+                    SHAP calculates additive feature importance relative to population expectations, while tuned LIME fits
+                    a sparse local surrogate comparing cross-sectional feature sensitivity (not causal treatment effects).
                   </p>
                 </div>
                 <div className="bg-white/10 backdrop-blur px-3 py-2 rounded-xl text-right">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-300">Concordance Verdict</div>
+                  <div className="text-[10px] uppercase tracking-wider text-slate-300">Instance Concordance</div>
                   <div className={`text-sm font-bold ${
-                    results?.xai.agreement.clinical_trust_verdict?.startsWith('High')
-                      ? 'text-emerald-400'
+                    results?.xai.agreement.clinical_trust_verdict?.startsWith('Higher')
+                      ? 'text-indigo-300'
                       : results?.xai.agreement.clinical_trust_verdict?.startsWith('Moderate')
                         ? 'text-amber-300'
                         : 'text-red-400'
@@ -1157,8 +1151,8 @@ export default function Home() {
                       <Zap className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">LIME Modifiable Factor Sensitivity</h3>
-                      <p className="text-xs text-slate-500">Top-5 local sensitivity targets (associational; guideline notes are non-causal reference)</p>
+                      <h3 className="text-sm font-bold text-slate-900">LIME Local Factor Sensitivity (Non-Causal)</h3>
+                      <p className="text-xs text-slate-500">Top-5 local model sensitivity targets (associational only; notes are non-causal reference)</p>
                     </div>
                   </div>
                 </div>
@@ -1168,13 +1162,13 @@ export default function Home() {
                     <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                       <div className="flex justify-between items-center text-xs mb-1">
                         <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                          <span className={`h-2 w-2 rounded-full ${item.lime_weight > 0 ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                          <span className={`h-2 w-2 rounded-full ${item.lime_weight > 0 ? 'bg-red-500' : 'bg-amber-500'}`} />
                           {item.feature}
                         </span>
                         <span className={`font-semibold px-2 py-0.5 rounded text-[11px] ${
-                          item.lime_weight > 0 ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'
+                          item.lime_weight > 0 ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
                         }`}>
-                          {item.lime_weight > 0 ? `+${(item.lime_weight * 100).toFixed(1)}% Risk Sensitivity` : `${(item.lime_weight * 100).toFixed(1)}% Protective`}
+                          {item.lime_weight > 0 ? `+${(item.lime_weight * 100).toFixed(1)}% Risk Sensitivity` : `${(item.lime_weight * 100).toFixed(1)}% Inverse Association`}
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 italic">
@@ -1221,18 +1215,18 @@ export default function Home() {
                   <div className="text-xs text-slate-500">Trust Determination</div>
                   {(() => {
                     const verdict = results?.xai.agreement.clinical_trust_verdict || '';
-                    const isHigh = verdict.startsWith('High');
+                    const isHigh = verdict.startsWith('Higher') || verdict.startsWith('High');
                     const isMod = verdict.startsWith('Moderate');
                     return (
                       <>
                         <div className={`text-sm font-bold mt-1.5 flex items-center justify-center gap-1 ${
-                          isHigh ? 'text-emerald-600' : isMod ? 'text-amber-600' : 'text-red-600'
+                          isHigh ? 'text-indigo-600' : isMod ? 'text-amber-600' : 'text-red-600'
                         }`}>
                           {isHigh ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
-                          <span>{isHigh ? 'Clinically Trustworthy' : isMod ? 'Discretion Advised' : 'Manual Review Req.'}</span>
+                          <span>{isHigh ? 'Higher Local Overlap' : isMod ? 'Moderate Overlap' : 'Manual Review Req.'}</span>
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5">
-                          {isHigh ? 'High SHAP–LIME consensus' : isMod ? 'Partial SHAP–LIME agreement' : 'Divergent attributions — verify manually'}
+                          {isHigh ? 'Prototype overlap only (global=30.9%)' : isMod ? 'Partial local overlap' : 'Divergent attributions — verify manually'}
                         </div>
                       </>
                     );
@@ -1268,7 +1262,7 @@ export default function Home() {
                 <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <div>
                   <strong className="font-bold">Clinical Safety Warning (Non-Causal Cross-Sectional Prototype):</strong>{' '}
-                  Underlying training data (Kaggle CVD / NHANES) are cross-sectional without diagnosis timestamps and exhibit negative observational correlations on smoking/alcohol. Changing sliders below combines local sensitivity with ESC 2021 directional offsets for educational illustration and <strong>MUST NOT be used to predict individual causal risk reduction</strong> from stopping or starting a habit.
+                  Underlying training data (Kaggle CVD / NHANES) are cross-sectional without diagnosis timestamps and exhibit negative observational correlations on smoking and alcohol (&lsquo;sick-quitter&rsquo; confounding). Controls below evaluate the <strong>unadjusted trained model directly (no synthetic causal offsets)</strong> and <strong>MUST NOT be used to estimate individual benefit</strong> from changing habits.
                 </div>
               </div>
 
@@ -1276,23 +1270,23 @@ export default function Home() {
               <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-2xl p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-purple-700">
-                    Simulated Sensitivity &amp; Guideline Shift (Non-Causal)
+                    Unadjusted Cross-Sectional Model Score Shift (Non-Causal)
                   </span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-3xl font-extrabold text-slate-900">
                       {(currentProb * 100).toFixed(1)}% → {(cfProb * 100).toFixed(1)}%
                     </span>
-                    <span className={`text-base font-bold flex items-center gap-0.5 ${riskDiff >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    <span className={`text-base font-bold flex items-center gap-0.5 ${riskDiff >= 0 ? 'text-indigo-700' : 'text-amber-700'}`}>
                       {riskDiff >= 0 ? <TrendingDown className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
                       {riskDiff >= 0 ? `-${riskDiff}%` : `+${Math.abs(riskDiff)}%`} Model Score Delta
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1">
-                    Relative score change under simulated inputs:{' '}
+                    Relative associational score shift:{' '}
                     <strong className="text-indigo-700">
                       {currentProb > 0 ? (((currentProb - cfProb) / currentProb) * 100).toFixed(1) : 0}%
                     </strong>{' '}
-                    (associational sensitivity + ESC 2021 directionality — not a causal treatment effect).
+                    (pure cross-sectional model sensitivity only — inverse shifts on tobacco/alcohol reflect observational confounding, not real-world risk).
                   </p>
                 </div>
               </div>
@@ -1837,13 +1831,13 @@ export default function Home() {
             <div className="flex justify-between items-start border-b border-slate-200 pb-6 mb-6">
               <div>
                 <span className="text-xs uppercase font-bold tracking-widest text-indigo-600">
-                  York St John University Hospital Decision Support System
+                  CardioXAI Academic Research Prototype — Non-Clinical Summary
                 </span>
                 <h1 className="text-xl font-extrabold text-slate-900 mt-1">
-                  Cardiovascular Risk Assessment & Clinical Consultation Summary
+                  Cardiovascular Research Risk Summary (Non-Diagnostic)
                 </h1>
                 <p className="text-xs text-slate-500 mt-1">
-                  Generated via Late-Fusion Machine Learning Engine (Sarjan B. Thapa Research Prototype)
+                  Generated via Late-Fusion Research Model (Sarjan B. Thapa — York St John University MSc Project)
                 </p>
               </div>
               <div className="text-right text-xs">
@@ -1853,8 +1847,8 @@ export default function Home() {
                 <div className="text-slate-500">
                   Ref ID: {results?.audit_provenance?.record_id ?? `CVD-${patientData.age_years}-${patientData.ap_hi}-${patientData.ap_lo}`}
                 </div>
-                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200">
-                  Clinical Audit Stamp OK
+                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold border border-amber-200">
+                  Research Prototype Only
                 </span>
               </div>
             </div>
@@ -1932,8 +1926,8 @@ export default function Home() {
                 <p>MSc Applied Research Project • York St John University</p>
               </div>
               <div className="text-right">
-                <div className="w-40 border-b border-slate-400 mb-1" />
-                <p>Attending Physician Signature</p>
+                <div className="w-48 border-b border-slate-400 mb-1" />
+                <p>Research Evaluator Review Note (Not for Clinical Prescribing)</p>
               </div>
             </div>
           </div>

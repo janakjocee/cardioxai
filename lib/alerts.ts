@@ -50,11 +50,11 @@ export function generateSBARAlert(
 
   const background = `Patient demographics and clinical cohort profile: ${historySummary} Current behavioral reliability score evaluated at ${(prediction.reliability_score * 100).toFixed(0)}%.`;
 
-  const assessment = `Late-Fusion ML Analysis: Clinical branch probability ${(prediction.clinical_branch_prob * 100).toFixed(1)}%, lifestyle branch probability ${(prediction.lifestyle_branch_prob * 100).toFixed(1)}%. Fused assessment category: ${prediction.risk_tier}. ${vitals.pp && vitals.pp >= 60 ? `Malignant pulse pressure disparity (${vitals.pp} mmHg) confirms heightened vascular wall sheer stress.` : ''}`;
+  const assessment = `Late-Fusion ML Prototype Output: Clinical branch probability ${(prediction.clinical_branch_prob * 100).toFixed(1)}%, lifestyle branch probability ${(prediction.lifestyle_branch_prob * 100).toFixed(1)}%. Score tier: ${prediction.risk_tier}. ${vitals.pp && vitals.pp >= 60 ? `Wide pulse pressure (${vitals.pp} mmHg) flagged for manual measurement verification.` : ''}`;
 
   const recommendation = isEmergency
-    ? 'Immediate bedside cardiology review. Initiate continuous arterial monitoring, obtain emergent 12-lead ECG, cardiac troponin I, serum creatinine, and titrate IV labetalol/nicardipine to reduce MAP by 20-25% in the first hour.'
-    : 'Refer to rapid-access outpatient cardiology clinic within 14 days. Intensify dual antihypertensive regimen (ACEi/ARB + CCB), enroll in NHS smoking cessation pathway, and initiate ambulatory 24-hour BP monitoring.';
+    ? 'Prototype Alert Template (Non-Clinical): elevated blood-pressure threshold breached; requires independent medical assessment rather than automated protocol execution.'
+    : 'Prototype Alert Template (Non-Clinical): consider clinician follow-up to confirm blood pressure and lifestyle history independently.';
 
   return {
     alert_id: `SBAR-${Date.now()}-${Math.floor(Math.random() * 899 + 100)}`,

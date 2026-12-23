@@ -66,38 +66,23 @@ async function run() {
     `Non-smoker received smoking cessation guidance: ${nonSmokerHigh.predictions.clinical_action}`
   );
 
-  // 6. Counterfactual preventive simulation: Quit Smoking < Continue Smoking & Active < Sedentary
+  // 6. Genuine Non-Causal Model Sensitivity: unchanged inputs match baseline, lowering SBP decreases clinical risk, and smoking triggers cross-sectional caveat
   const smokerBase = {
     age_years: 58, gender: 2, height: 170, weight: 88,
     ap_hi: 155, ap_lo: 96, cholesterol: 3, gluc: 2,
     smoke: 1, alco: 1, active: 0, diet_quality: 1,
   };
   const stdSmoker = await postPredict(smokerBase);
-  const cfSame = await postPredict({
-    ...smokerBase,
-    preventive_counterfactual: true,
-    baseline_patient: { smoke: 1, alco: 1, active: 0 },
-  });
-  assert.ok(Math.abs(cfSame.predictions.fused_probability - stdSmoker.predictions.fused_probability) < 1e-4, 'Unchanged counterfactual must match baseline probability');
+  const smokeCaveat = stdSmoker.xai.shap.attributions.find(a => a.feature.toLowerCase().includes('smok'))?.cross_sectional_caveat;
+  assert.ok(smokeCaveat && smokeCaveat.toLowerCase().includes('sick-quitter'), 'Expected explicit sick-quitter cross-sectional caveat on smoking attribution');
 
-  const cfQuitSmoking = await postPredict({
-    ...smokerBase, smoke: 0,
-    preventive_counterfactual: true,
-    baseline_patient: { smoke: 1, alco: 1, active: 0 },
-  });
-  assert.ok(
-    cfQuitSmoking.predictions.fused_probability < cfSame.predictions.fused_probability,
-    `Quit smoking (${cfQuitSmoking.predictions.fused_probability}) must be lower risk than continuing (${cfSame.predictions.fused_probability})`
-  );
+  const cfSame = await postPredict({ ...smokerBase });
+  assert.ok(Math.abs(cfSame.predictions.fused_probability - stdSmoker.predictions.fused_probability) < 1e-4, 'Identical sensitivity inputs must match baseline probability');
 
-  const cfExercise = await postPredict({
-    ...smokerBase, active: 1,
-    preventive_counterfactual: true,
-    baseline_patient: { smoke: 1, alco: 1, active: 0 },
-  });
+  const cfLowerBp = await postPredict({ ...smokerBase, ap_hi: 120, ap_lo: 78 });
   assert.ok(
-    cfExercise.predictions.fused_probability < cfSame.predictions.fused_probability,
-    `Active exercise (${cfExercise.predictions.fused_probability}) must be lower risk than sedentary (${cfSame.predictions.fused_probability})`
+    cfLowerBp.predictions.fused_probability < cfSame.predictions.fused_probability,
+    `Lower systolic BP (${cfLowerBp.predictions.fused_probability}) must reduce raw clinical model score vs baseline (${cfSame.predictions.fused_probability})`
   );
 
   // 7. /.well-known/smart-configuration returns valid application/json without stale umber host

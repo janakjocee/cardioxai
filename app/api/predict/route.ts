@@ -177,12 +177,12 @@ export async function POST(request: Request) {
     const alco_x_gluc = Number((alco * (gluc - 1)).toFixed(2));
     const age_x_ap_hi = Number(((age / 50.0) * (ap_hi / 120.0)).toFixed(3));
 
-    // ─── 2. Lifestyle Reliability Score r ∈ [0.4, 1.0] ───
+    // ─── 2. Lifestyle Reliability Score r ∈ [0.10, 1.00] ───
     let r = 1.0 - plausibilityPenalty;
     if (smoke === 1 && alco === 1 && diet_quality === 5) r -= 0.15;
     if (bmi > 40 && ap_hi > 175 && active === 1) r -= 0.12;
     if (data.consistency_flag === false) r -= 0.10;
-    r = Math.max(0.40, Math.min(1.0, Number(r.toFixed(2))));
+    r = Math.max(0.10, Math.min(1.0, Number(r.toFixed(2))));
 
     // ─── 3. Clinical Branch — Real Trained LR ───
     // Feature order must match: clinicalBranch.features
@@ -209,18 +209,13 @@ export async function POST(request: Request) {
     );
     const p_c = Number(clinicalResult.probability.toFixed(4));
 
-    // ─── 4. Lifestyle Branch — Real Trained LR (with ESC Preventive Counterfactual Adjustment) ───
-    const isPreventiveCounterfactual = data.preventive_counterfactual === true;
-    const baseSmoke = data.baseline_patient?.smoke !== undefined ? (parseFiniteNumber(data.baseline_patient.smoke, smoke) >= 0.5 ? 1 : 0) : smoke;
-    const baseAlco = data.baseline_patient?.alco !== undefined ? (parseFiniteNumber(data.baseline_patient.alco, alco) >= 0.5 ? 1 : 0) : alco;
-    const baseActive = data.baseline_patient?.active !== undefined ? (parseFiniteNumber(data.baseline_patient.active, active) >= 0.5 ? 1 : 0) : active;
-
+    // ─── 4. Lifestyle Branch — Real Trained LR (Genuine Non-Causal Evaluation) ───
     const lifestyleFeatureMap: Record<string, number> = {
       'age_years': age,
       'gender': gender,
-      'smoke': isPreventiveCounterfactual ? baseSmoke : smoke,
-      'alco': isPreventiveCounterfactual ? baseAlco : alco,
-      'active': isPreventiveCounterfactual ? baseActive : active,
+      'smoke': smoke,
+      'alco': alco,
+      'active': active,
       'diet_quality': diet_quality
     };
     const lifestyleValues = lifestyleBranch.features.map((f: string) => lifestyleFeatureMap[f] ?? 0);
@@ -244,12 +239,7 @@ export async function POST(request: Request) {
       z_meta += fusionParams.coefficients[i] * scaled;
     }
 
-    // Apply ESC 2021 longitudinal preventive delta when simulating What-If lifestyle interventions,
-    // keeping counterfactual baseline strictly anchored to currentProb (delta = 0 when inputs unchanged).
-    const preventiveLogitShift = isPreventiveCounterfactual
-      ? (smoke - baseSmoke) * 0.34 + (baseActive - active) * 0.24 + (alco - baseAlco) * 0.14
-      : 0;
-    const p_fused = Number(sigmoid(z_meta + preventiveLogitShift).toFixed(4));
+    const p_fused = Number(sigmoid(z_meta).toFixed(4));
 
     // ─── 6. SHAP — Exact Additive Attribution (linear decomposition) ───
     // For a linear model f(x) = σ(w·x + b), the Shapley value for feature j is
@@ -305,14 +295,12 @@ export async function POST(request: Request) {
       const contribution = lifestyleResult.contributions[i];
       const shapVal = Number((contribution * 0.15).toFixed(4));
       let cross_sectional_caveat: string | undefined;
-      if (!isPreventiveCounterfactual) {
-        if (feat === 'smoke' && ((smoke === 1 && shapVal < 0) || (smoke === 0 && shapVal > 0))) {
-          cross_sectional_caveat = "Cross-sectional 'sick-quitter' attenuation in observational data; NOT causal protection — cessation always reduces clinical risk.";
-        } else if (feat === 'alco' && ((alco === 1 && shapVal < 0) || (alco === 0 && shapVal > 0))) {
-          cross_sectional_caveat = "Observational 'sick-quitter' reverse causality (diagnosed patients abstain from alcohol); not protective clinically.";
-        } else if (feat === 'active' && ((active === 1 && shapVal > 0) || (active === 0 && shapVal < 0))) {
-          cross_sectional_caveat = "Cross-sectional self-report reverse causality in symptomatic cohorts; physical activity lowers longitudinal CVD hazard.";
-        }
+      if (feat === 'smoke' && ((smoke === 1 && shapVal < 0) || (smoke === 0 && shapVal > 0))) {
+        cross_sectional_caveat = "Cross-sectional 'sick-quitter' attenuation in observational data; NOT causal protection — clinical guidance always advises avoiding tobacco.";
+      } else if (feat === 'alco' && ((alco === 1 && shapVal < 0) || (alco === 0 && shapVal > 0))) {
+        cross_sectional_caveat = "Observational 'sick-quitter' attenuation (diagnosed cohorts abstain from alcohol); not protective clinically.";
+      } else if (feat === 'active' && ((active === 1 && shapVal > 0) || (active === 0 && shapVal < 0))) {
+        cross_sectional_caveat = "Cross-sectional self-report confounding in symptomatic cohorts; physical activity associates with lower longitudinal risk.";
       }
       shap_attributions.push({
         feature: featureDisplayNames[feat] || feat,
@@ -368,11 +356,11 @@ export async function POST(request: Request) {
       spearmanCorr = Number((1 - (6 * dSq) / (n * (n * n - 1))).toFixed(2));
     }
 
-    let trustVerdict = 'Low Concordance (Manual Clinical Review Required)';
+    let trustVerdict = 'Low Concordance (Manual Review Required)';
     if (jaccardOverlap >= 0.6 && signAgreement >= 0.8) {
-      trustVerdict = 'High Concordance (Clinical Decision Approved)';
+      trustVerdict = 'Higher Instance Overlap (Research Prototype Only)';
     } else if (jaccardOverlap >= 0.4 && signAgreement >= 0.5) {
-      trustVerdict = 'Moderate Concordance (Clinician Discretion Advised)';
+      trustVerdict = 'Moderate Instance Overlap (Verify Independently)';
     }
 
     const agreement = {
@@ -382,27 +370,27 @@ export async function POST(request: Request) {
       clinical_trust_verdict: trustVerdict
     };
 
-    // ─── 9. Risk Stratification & Patient-Specific Clinical Action ───
+    // ─── 9. Research Risk Tier & Non-Diagnostic Reference Note ───
     let risk_tier = 'Low Risk';
     let risk_color = 'emerald';
     let clinical_action = active === 0
-      ? 'Routine annual review; initiate 150 min/week moderate aerobic exercise.'
-      : 'Routine annual check-up; encourage continued healthy lifestyle.';
+      ? 'Research Low-Score Tier (non-diagnostic): routine check-up; standard physical activity guidelines may be discussed by a clinician.'
+      : 'Research Low-Score Tier (non-diagnostic): routine preventive review outside this exploratory model.';
 
     const buildHighRiskActions = () => {
       const actions: string[] = [];
-      if (ap_hi >= 135 || ap_lo >= 85) actions.push('antihypertensive review');
-      if (smoke === 1) actions.push('smoking cessation clinic');
-      if (cholesterol >= 2 || gluc >= 2) actions.push('fasting lipid & HbA1c optimisation');
-      if (active === 0) actions.push('supervised exercise prescription');
-      if (actions.length === 0) actions.push('focused cardiovascular risk-factor review');
-      return `Multifactorial intervention: ${actions.join(', ')}, and 3-month review.`;
+      if (ap_hi >= 135 || ap_lo >= 85) actions.push('blood-pressure measurement review');
+      if (smoke === 1) actions.push('tobacco cessation discussion');
+      if (cholesterol >= 2 || gluc >= 2) actions.push('fasting lipid & HbA1c workup');
+      if (active === 0) actions.push('physical activity review');
+      if (actions.length === 0) actions.push('multifactorial vascular factor check');
+      return `Research High-Score Tier (non-diagnostic prototype): elevated feature burden around ${actions.join(', ')}; clinical decisions require physician evaluation.`;
     };
 
     if (p_fused >= 0.75) {
       risk_tier = 'Critical Stage Risk';
       risk_color = 'red';
-      clinical_action = 'Immediate cardiology consult, comprehensive ECG, lipid panel, and guideline-directed pharmacotherapy.';
+      clinical_action = 'Research Critical-Score Tier (non-diagnostic prototype): elevated physiological feature burden; requires independent physician evaluation, not automated protocol action.';
     } else if (p_fused >= 0.50) {
       risk_tier = 'High Risk';
       risk_color = 'amber';
@@ -411,15 +399,15 @@ export async function POST(request: Request) {
       risk_tier = 'Moderate Risk';
       risk_color = 'blue';
       const modActions = [
-        smoke === 1 ? 'structured smoking cessation support' : null,
-        active === 0 ? 'structured 150 min/week aerobic activity' : null,
-        'dietary counselling and biannual blood pressure tracking',
+        smoke === 1 ? 'tobacco-use context review' : null,
+        active === 0 ? 'activity history review' : null,
+        'blood-pressure tracking and dietary discussion',
       ].filter(Boolean);
-      clinical_action = `Lifestyle optimisation: ${modActions.join(', ')}.`;
+      clinical_action = `Research Moderate-Score Tier (non-diagnostic prototype): suggestive of ${modActions.join(', ')} under clinician judgement.`;
     }
 
     if (validation_warnings.length > 0) {
-      clinical_action = `Verify out-of-range measurements before clinical action. ${clinical_action}`;
+      clinical_action = `Verify out-of-range measurements before interpreting score. ${clinical_action}`;
     }
 
     // ─── 10. Conformal Prediction (real calibrated quantile) ───
@@ -620,24 +608,24 @@ function computeLocalLIME(
     const localSurrogateContribution = localSlope * (currentValue - refMean);
     void refScale;
 
-    // Clinical guidance strictly grounded in preventive medicine
-    let guidance = 'Maintain regular monitoring during follow-up consultations.';
+    // Non-causal guideline reference notes (NOT individual causal prescriptions)
+    let guidance = 'Research sensitivity reference only: discuss longitudinal risk factors with a qualified clinician.';
     if (feat.key === 'smoke' && currentValue === 1) {
-      guidance = 'Urgent smoking cessation advised; eliminates chronic arterial endothelial injury.';
+      guidance = 'Non-causal model note: cross-sectional training data reflects "sick-quitter" attenuation; clinically, smoking avoidance remains advised externally.';
     } else if (feat.key === 'smoke' && currentValue === 0) {
-      guidance = 'Continue tobacco avoidance (cross-sectional training data reflects sick-quitter attenuation).';
+      guidance = 'Non-causal model note: inverse slope reflects post-diagnosis quitting in cross-sectional surveys rather than causal risk.';
     } else if (feat.key === 'ap_hi' && currentValue > 130) {
-      guidance = 'Reduce systolic pressure below 120 mmHg via DASH diet and antihypertensive titration.';
+      guidance = 'Guideline reference (non-causal): elevated systolic BP aligns clinically with physician BP review outside this prototype.';
     } else if (feat.key === 'active' && currentValue === 0) {
-      guidance = 'Prescribe 150 min/week moderate aerobic activity (brisk walking, swimming).';
+      guidance = 'Guideline reference (non-causal): sedentary self-reports warrant independent lifestyle assessment by a clinician.';
     } else if (feat.key === 'weight' && localSlope > 0 && currentValue > refMean) {
-      guidance = 'Target 5–10% weight reduction to ease ventricular workload.';
+      guidance = 'Guideline reference (non-causal): anthropometric elevation may be contextualised alongside metabolic markers.';
     } else if (feat.key === 'diet_quality' && currentValue < 3) {
-      guidance = 'Referral to clinical nutritionist for Mediterranean diet counselling.';
+      guidance = 'Guideline reference (non-causal): low diet index reflects cross-sectional association; standard dietary guidance applies independently.';
     } else if (feat.key === 'cholesterol' && currentValue >= 2) {
-      guidance = 'Statin therapy evaluation; target LDL < 2.0 mmol/L per NICE CG181.';
+      guidance = 'Guideline reference (NICE CG181, non-causal): lipid profile review warrants formal clinician evaluation outside this score.';
     } else if (feat.key === 'alco' && currentValue === 1) {
-      guidance = 'Reduce alcohol to ≤14 units/week per NHS guidelines.';
+      guidance = 'Guideline reference (non-causal): alcohol flag exhibits observational confounding; discuss intake per NHS guidance clinically.';
     }
 
     return {

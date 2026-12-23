@@ -78,7 +78,7 @@ export function evaluateGenomicModality(input: GenomicSNPInput): GenomicRiskAsse
 
   if (percentile >= 90 || input.snp_9p21_rs10757274 === 2 && input.snp_lpa_rs10455872 >= 1) {
     riskCat = 'VERY_HIGH_FAMILIAL_RISK';
-    interpretation = 'Top decile genetic susceptibility. Arterial endothelium is highly vulnerable; recommend early aggressive lipid-lowering therapy regardless of baseline lifestyle.';
+    interpretation = 'Research Preview stratum only: high illustrative PRS score in this 3-SNP prototype — not an accredited clinical diagnosis or prescribing recommendation.';
   } else if (percentile >= 75) {
     riskCat = 'HIGH_GENETIC_RISK';
     interpretation = 'Elevated polygenic predisposition. Modifiable lifestyle factors carry amplified leverage in counteracting inherited risk.';

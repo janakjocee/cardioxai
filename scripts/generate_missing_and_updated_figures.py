@@ -184,9 +184,9 @@ def fig_3_3_system_architecture():
                                         facecolor='#f0f9ff', edgecolor=NAVY, lw=1.6))
     ax.text(77, 87.5, 'Next.js 14 / TypeScript Web Platform (Vercel Production)', ha='center', fontweight='bold', fontsize=9.2, color=NAVY)
 
-    draw_box(ax, 58.5, 65, 37, 18, 'Presentation & Clinical Decision UI (14 Verified Tabs)',
-             'Assessment Dashboard • Dual SHAP/LIME • Counterfactuals\n'
-             'Benchmarks (B0–B7) • Fairness & PSI Drift • Clinical Report\n'
+    draw_box(ax, 58.5, 65, 37, 18, 'Presentation & Research Prototype UI (14 Tabs)',
+             'Assessment Dashboard • Dual SHAP/LIME • Non-Causal Sensitivity\n'
+             'Benchmarks (B0–B7) • Fairness & PSI Drift • Research Summary\n'
              '(Labelled Research Preview [PRS] & Demo Mode [SMART FHIR])',
              fc='#ffffff', ec=BLUE, title_fs=8.0, body_fs=6.6)
 

@@ -55,7 +55,7 @@ export function computeConformalRiskInterval(
   const baseHalfWidth = coverageLevel <= 0.90 ? CALIBRATED_QUANTILE_90 : CALIBRATED_QUANTILE_95;
 
   // Expand interval for degraded data quality (reliability < 1.0)
-  const reliabilityPenalty = (1.0 - Math.min(1.0, Math.max(0.4, reliabilityScore))) * 0.12;
+  const reliabilityPenalty = (1.0 - Math.min(1.0, Math.max(0.10, reliabilityScore))) * 0.12;
 
   // Expand for extreme pulse pressure (indicates physiological instability)
   const volatilityPenalty = pulsePressure > 70 ? 0.035 : (pulsePressure > 55 ? 0.015 : 0.0);
