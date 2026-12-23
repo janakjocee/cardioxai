@@ -445,7 +445,7 @@ export default function Home() {
               { id: 'fhir', label: 'FHIR R4 Interoperability', icon: FileCode },
               { id: 'audit', label: 'Cryptographic Audit Ledger', icon: Lock },
               { id: 'xai', label: 'Explainable AI (SHAP & LIME)', icon: Layers },
-              { id: 'counterfactual', label: 'Counterfactual Simulator', icon: Sliders },
+              { id: 'counterfactual', label: 'What-If Sensitivity (Non-Causal)', icon: Sliders },
               { id: 'benchmarks', label: 'Benchmark Matrix (B0–B7)', icon: BarChart3 },
               { id: 'fairness', label: 'Fairness & Subgroup Audit', icon: Scale },
               { id: 'cohort', label: '70k Cohort & Provenance', icon: Database },
@@ -892,7 +892,7 @@ export default function Home() {
                   {/* Dual Branch Decomposition Breakdown */}
                   <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
                     <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      Branch Fusion Breakdown (Figure 3.1)
+                      Branch Fusion Breakdown (Isolated Late Fusion)
                     </h4>
 
                     {/* Clinical Branch */}
@@ -957,7 +957,7 @@ export default function Home() {
                         />
                       </div>
                       <span className="text-[10px] text-slate-500 mt-1 block">
-                        Encodes internal consistency, plausibility, and data completeness (Section 3.6.2)
+                        Encodes internal consistency, plausibility, and data completeness (r ∈ [0.40, 1.0])
                       </span>
                     </div>
 
@@ -1071,7 +1071,7 @@ export default function Home() {
               <div className="flex items-start justify-between">
                 <div>
                   <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
-                    Dual XAI Framework (Section 3.10)
+                    Dual XAI Audit Framework
                   </span>
                   <h2 className="text-lg font-bold mt-2">SHAP Global Audit & LIME Point-of-Care Explanations</h2>
                   <p className="text-xs text-slate-300 mt-1 max-w-2xl">
@@ -1158,7 +1158,7 @@ export default function Home() {
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-slate-900">LIME Modifiable Factor Sensitivity</h3>
-                      <p className="text-xs text-slate-500">Top-5 modifiable targets for lifestyle intervention (Section 3.10.2)</p>
+                      <p className="text-xs text-slate-500">Top-5 local sensitivity targets (associational; guideline notes are non-causal reference)</p>
                     </div>
                   </div>
                 </div>
@@ -1190,7 +1190,7 @@ export default function Home() {
             <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
               <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                 <Scale className="w-4 h-4 text-indigo-600" />
-                Empirical Agreement Metrics between SHAP and LIME (Section 3.10.3)
+                Empirical Agreement Metrics between SHAP and LIME (Cohort n = 80 Sign Agreement = 30.9% &lt; Chance)
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
@@ -1243,39 +1243,40 @@ export default function Home() {
           </div>
         )}
 
-        {/* TAB 3: COUNTERFACTUAL & WHAT-IF SIMULATOR */}
+        {/* TAB 3: WHAT-IF SENSITIVITY & GUIDELINE EXPLORER (NON-CAUSAL) */}
         {activeTab === 'counterfactual' && (
           <div className="space-y-6">
             <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-              <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
                     <Sliders className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Interactive Counterfactual & Intervention Simulator</h3>
+                    <h3 className="text-sm font-bold text-slate-900">What-If Feature Sensitivity &amp; Guideline Explorer (Non-Causal)</h3>
                     <p className="text-xs text-slate-500">
-                      Simulate the impact of targeted lifestyle and clinical modifications on cardiovascular risk
+                      Explore model score sensitivity under guideline-aligned feature inputs (research illustration only)
                     </p>
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  ESC 2021 / NICE CG181 Preventive Calibration
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                  Associational Model • Not Causal Effect Estimation
                 </span>
               </div>
 
-              <div className="mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-start gap-2">
-                <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                <span>
-                  Counterfactual mode applies longitudinal ESC 2021 preventive directional adjustments for smoking cessation, aerobic activity, and alcohol moderation relative to baseline (correcting cross-sectional &quot;sick-quitter&quot; attenuation in Kaggle observational records).
-                </span>
+              <div className="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-bold">Clinical Safety Warning (Non-Causal Cross-Sectional Prototype):</strong>{' '}
+                  Underlying training data (Kaggle CVD / NHANES) are cross-sectional without diagnosis timestamps and exhibit negative observational correlations on smoking/alcohol. Changing sliders below combines local sensitivity with ESC 2021 directional offsets for educational illustration and <strong>MUST NOT be used to predict individual causal risk reduction</strong> from stopping or starting a habit.
+                </div>
               </div>
 
               {/* Impact Banner */}
               <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-2xl p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-purple-700">
-                    Intervention Impact Projected
+                    Simulated Sensitivity &amp; Guideline Shift (Non-Causal)
                   </span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-3xl font-extrabold text-slate-900">
@@ -1283,27 +1284,27 @@ export default function Home() {
                     </span>
                     <span className={`text-base font-bold flex items-center gap-0.5 ${riskDiff >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                       {riskDiff >= 0 ? <TrendingDown className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
-                      {riskDiff >= 0 ? `-${riskDiff}%` : `+${Math.abs(riskDiff)}%`} Absolute Risk Change
+                      {riskDiff >= 0 ? `-${riskDiff}%` : `+${Math.abs(riskDiff)}%`} Model Score Delta
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1">
-                    Targeted lifestyle interventions yield a relative risk reduction of{' '}
+                    Relative score change under simulated inputs:{' '}
                     <strong className="text-indigo-700">
                       {currentProb > 0 ? (((currentProb - cfProb) / currentProb) * 100).toFixed(1) : 0}%
-                    </strong>
-                    .
+                    </strong>{' '}
+                    (associational sensitivity + ESC 2021 directionality — not a causal treatment effect).
                   </p>
                 </div>
               </div>
 
               {/* Sliders for Simulation */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Tobacco Cessation */}
+                {/* Tobacco Flag Sensitivity */}
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <label className="text-xs font-bold text-slate-800 flex justify-between">
-                    <span>Tobacco Cessation Intervention</span>
+                    <span>Simulated Tobacco Exposure Profile</span>
                     <span className={cfData.smoke === 0 ? 'text-emerald-600' : 'text-red-600'}>
-                      {cfData.smoke === 0 ? 'Cessation Achieved' : 'Active Smoker'}
+                      {cfData.smoke === 0 ? 'Non-Smoker Profile (0)' : 'Smoker Profile (1)'}
                     </span>
                   </label>
                   <div className="grid grid-cols-2 gap-2 mt-2">
@@ -1315,7 +1316,7 @@ export default function Home() {
                           : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
                       }`}
                     >
-                      Quit Smoking
+                      Non-Smoker Profile
                     </button>
                     <button
                       onClick={() => setCfData({ ...cfData, smoke: 1 })}
@@ -1325,7 +1326,7 @@ export default function Home() {
                           : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
                       }`}
                     >
-                      Continue Smoking
+                      Smoker Profile
                     </button>
                   </div>
                 </div>
@@ -1414,7 +1415,7 @@ export default function Home() {
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Experimental Benchmark Matrix (Configurations B0 – B7)</h3>
                   <p className="text-xs text-slate-500">
-                    Evaluated under identical folds, seeds, and calibration protocol (Table 3.3, Chapter 3)
+                    Evaluated under identical 5×3 CV folds, seeds, and Youden-J calibration protocol
                   </p>
                 </div>
                 <span className="text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-mono">
@@ -1501,7 +1502,7 @@ export default function Home() {
               <h3 className="text-sm font-bold text-slate-900 mb-1">
                 Statistical Significance Testing (DeLong Tests &amp; 95% Bootstrap CIs)
               </h3>
-              <p className="text-xs text-slate-500 mb-4">Section 3.8.4 confirmatory and exploratory paired tests</p>
+              <p className="text-xs text-slate-500 mb-4">Confirmatory (Kaggle RF B1 vs B2) and exploratory paired DeLong hypothesis tests</p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -1540,7 +1541,7 @@ export default function Home() {
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Algorithmic Fairness & Subgroup Disparity Audit</h3>
                   <p className="text-xs text-slate-500">
-                    Mandatory Section 3.11 analysis: Stratified by Biological Sex and Age Bands with 5% recall parity threshold
+                    Stratified subgroup evaluation across Biological Sex and Age Bands with 5% recall parity rule
                   </p>
                 </div>
                 {(benchmarks as Record<string, unknown>)?.fairness_audit && ((benchmarks as Record<string, { parity_flag: boolean }>)?.fairness_audit as { disparities_detected?: boolean })?.disparities_detected ? (
@@ -1679,7 +1680,7 @@ export default function Home() {
               <div className="mb-6 p-5 rounded-xl border border-slate-200 bg-slate-50/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-3 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  Clinical Plausibility &amp; Outlier Recoding Protocol (Section 3.4.1)
+                  Clinical Plausibility &amp; Outlier Recoding Protocol
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   <div className="bg-white p-3 rounded-lg border border-slate-200">
@@ -1907,10 +1908,10 @@ export default function Home() {
               </p>
             </div>
 
-            {/* Top Recommended Interventions */}
+            {/* Associational Sensitivity & Guideline Notes */}
             <div className="mb-6">
               <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
-                Actionable Lifestyle & Clinical Prescriptions (From LIME Sensitivity)
+                Associational LIME Sensitivity &amp; Guideline Reference Notes (Non-Causal Prototype Summary)
               </h3>
               <div className="space-y-2">
                 {results?.xai.lime.explanations.slice(0, 4).map((ex, i) => (

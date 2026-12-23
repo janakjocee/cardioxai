@@ -84,7 +84,7 @@ export function createAuditRecord(
 
   const model_metadata = {
     model_version: MODEL_VERSION,
-    architecture: 'Dual-Branch Late Fusion with Reliability Weighting (Section 3.6)',
+    architecture: 'Dual-Branch Late Fusion with Reliability Weighting',
     weights_fingerprint: WEIGHTS_FINGERPRINT
   };
 

@@ -69,22 +69,22 @@ export function computeConformalRiskInterval(
   let certaintyTier: ConformalPredictionBounds['certainty_tier'] = 'HIGH_CERTAINTY';
   const activeQuantile = coverageLevel <= 0.90 ? CALIBRATED_QUANTILE_90 : CALIBRATED_QUANTILE_95;
   const quantileTag = coverageLevel <= 0.90 ? 'q̂₉₀' : 'q̂₉₅';
-  let interpretation = `High statistical certainty. Calibrated on ${CALIBRATION_SET_SIZE} held-out patient records. The true outcome falls within this range with ≥${(coverageLevel * 100).toFixed(0)}% finite-sample guarantee.`;
+  let interpretation = `Wide binary conformal band (width ${(width * 100).toFixed(1)}%): reflects |y − p̂| residual spread on binary labels under ≥${(coverageLevel * 100).toFixed(0)}% finite-sample coverage.`;
 
   const boundaryDist = Math.abs(pointProb - 0.50);
   if (reliabilityScore < 0.85 || pulsePressure > 80 || (boundaryDist <= 0.12 && width >= 0.65)) {
     certaintyTier = 'EPISTEMIC_AMBIGUITY';
     interpretation = reliabilityScore < 0.85
-      ? `Epistemic ambiguity (r=${reliabilityScore.toFixed(2)} < 0.85): degraded or implausible input telemetry. Verify cuff reading & lifestyle history before clinical escalation.`
+      ? `Epistemic ambiguity (r=${reliabilityScore.toFixed(2)} < 0.85): degraded or implausible input telemetry. Verify cuff reading & lifestyle history before interpreting risk.`
       : pulsePressure > 80
         ? `Epistemic ambiguity (pulse pressure ${pulsePressure} mmHg > 80): arterial stiffness volatility warrants ambulatory BP confirmation.`
-        : `Epistemic ambiguity (p=${(pointProb * 100).toFixed(1)}% straddles 50% decision threshold): order confirmatory lipid/troponin review before pharmacological escalation.`;
+        : `Epistemic ambiguity (p=${(pointProb * 100).toFixed(1)}% near 50% threshold; interval width ${(width * 100).toFixed(1)}%): scalar binary residual bands cover nearly the full range—do not rely on point score alone.`;
   } else if (reliabilityScore >= 0.95 && pulsePressure <= 75 && boundaryDist >= 0.28) {
     certaintyTier = 'HIGH_CERTAINTY';
-    interpretation = `High diagnostic certainty (clean telemetry, decisive separation from 50% decision threshold; ≥${(coverageLevel * 100).toFixed(0)}% finite-sample coverage).`;
+    interpretation = `Point estimate well separated from 50% threshold (r=${reliabilityScore.toFixed(2)}); note scalar binary residual interval (${(width * 100).toFixed(1)}% width) remains wide and limits bedside precision.`;
   } else {
     certaintyTier = 'MODERATE_CERTAINTY';
-    interpretation = `Moderate statistical certainty (interval width: ${(width * 100).toFixed(1)}%). Suitable for outpatient lifestyle triage and structured clinical review.`;
+    interpretation = `Moderate point separation (interval width: ${(width * 100).toFixed(1)}% of [0,1]): binary conformal band is statistical coverage only and lacks tight risk-stratum resolution.`;
   }
 
   return {
