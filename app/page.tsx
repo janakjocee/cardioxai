@@ -822,7 +822,7 @@ export default function Home() {
                       </div>
                       <div>
                         <h3 className="text-sm font-bold text-slate-900">Late-Fusion Prediction Output</h3>
-                        <p className="text-xs text-slate-500">Novelty 1: Dual-branch with reliability weighting</p>
+                        <p className="text-xs text-slate-500">Dual-branch late fusion with reliability weighting</p>
                       </div>
                     </div>
                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">

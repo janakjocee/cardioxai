@@ -57,7 +57,7 @@ export function DriftEquityMonitor() {
               }`}>
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {equityCompliant
-                  ? 'GMLP / NHS DTAC Compliant'
+                  ? 'Subgroup Parity Passed (<5% Delta)'
                   : 'Subgroup Disparity Flagged — Threshold Recalibration Req.'}
               </span>
             </div>

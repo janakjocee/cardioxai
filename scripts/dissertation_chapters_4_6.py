@@ -31,7 +31,7 @@ def build_chapter_5(d: DocBuilder, res: dict, exp: dict):
     )
     d.figure(
         "figures/fig_3_3_system_architecture.png",
-        "Figure 5.1: CardioXAI Production Software, ML Artefact, and Clinical Interoperability Architecture",
+        "Figure 5.1: CardioXAI Deployed Research Software, ML Artefact, and Interoperability Architecture",
         "Decoupled Python ML pipeline exporting ml_export.json to Next.js 14 API routes, Web BLE, HL7 FHIR R4, and SHA-256 ledger services.",
         width_in=5.95,
     )
@@ -76,7 +76,7 @@ def build_chapter_5(d: DocBuilder, res: dict, exp: dict):
         "Draft UI screens generated fake resting waves when hardware was offline; removing every placeholder signal left disconnected BLE views cleanly at '--'.",
     )
     d.p(
-        "Core unit tests verify the isolated ML and streaming guarantees cleanly, while later clinical "
+        "Core unit tests verify the isolated ML and streaming checks cleanly, while later clinical "
         "safety hardening updated UI labels to explicitly mark sensitivity outputs as non-causal."
     )
 
@@ -190,7 +190,7 @@ def build_chapter_6(d: DocBuilder, res: dict, exp: dict):
         f"most risk except sharp BP thresholds. In the confirmatory Kaggle RF comparison (n = 13,996), "
         f"early fusion (B2 = {rf_b2['roc_auc']:.4f}) outscored B1 ({rf_b1['roc_auc']:.4f}) by Δ = "
         f"+{rf_dl['auc_difference']:.4f} (DeLong z = {rf_dl['z_statistic']:.2f}, p = 4.37×10⁻⁹; "
-        f"McNemar χ² = {rf_mc['chi2']:.2f}). Statistical significance was decisive, yet the margin "
+        f"McNemar χ² = {rf_mc['chi2']:.2f}). The statistical difference was consistent, yet the margin "
         f"missed the investigator-defined 0.0100 MCID bar because binary lifestyle items carry weak "
         f"granularity and paradoxical cross-sectional distributions. Clean early fusion led B4 by +0.0041 "
         f"(0.8035 vs 0.7994; Table 6.5, Figure 6.3 left). In the synthetic lifestyle-corruption stress test "
@@ -382,8 +382,8 @@ def build_chapter_6(d: DocBuilder, res: dict, exp: dict):
         f"n = {cc['calibration_set_size']:,} records produced q̂₉₀ = {cc['quantile_90']:.4f} and "
         f"q̂₉₅ = {cc['quantile_95']:.4f} (Figure 6.6 right). Because regression-style bounds "
         f"[p − 0.77, p + 0.77] clipped to [0, 1] span roughly 77–100% of the entire probability range, "
-        f"these intervals certify mathematical coverage only and offer almost no actionable clinical "
-        f"precision at the bedside."
+        f"these intervals provide finite-sample marginal coverage under exchangeability only and offer "
+        f"almost no actionable clinical precision at the bedside."
     )
     d.table(
         "Table 6.10: Subgroup fairness audit across Sex and Age bands (5% parity threshold)",
@@ -618,7 +618,7 @@ def build_appendices(d: DocBuilder, res: dict, exp: dict):
         font_size=7.8,
     )
     d.table(
-        "Table A.3: Production REST/SSE endpoints and auxiliary interoperability specs",
+        "Table A.3: Deployed REST/SSE endpoints and auxiliary interoperability specs",
         ["Subsystem", "Standard", "Functional Behaviour"],
         [
             ["POST /api/predict", "JSON REST", f"Computes isolated p_C, p_L, logit fusion, plausibility bounds, and conformal intervals (q̂₉₅={exp['conformal_calibration']['quantile_95']:.4f})."],

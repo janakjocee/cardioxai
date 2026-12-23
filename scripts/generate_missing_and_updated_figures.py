@@ -157,7 +157,7 @@ def fig_3_3_system_architecture():
     ax.set_ylim(0, 100)
     ax.axis('off')
 
-    ax.text(50, 96.5, 'CardioXAI Production Software, ML Artefact, and Clinical Interoperability Architecture',
+    ax.text(50, 96.5, 'CardioXAI Deployed Research Software, ML Artefact, and Interoperability Architecture',
             ha='center', va='center', fontsize=11.4, fontweight='bold', color=NAVY)
 
     # Column 1: Offline Python ML Pipeline
@@ -182,7 +182,7 @@ def fig_3_3_system_architecture():
     # Column 2/3: Next.js 14 Production App on Vercel
     ax.add_patch(patches.FancyBboxPatch((56, 8), 42, 82, boxstyle='round,pad=1.0',
                                         facecolor='#f0f9ff', edgecolor=NAVY, lw=1.6))
-    ax.text(77, 87.5, 'Next.js 14 / TypeScript Web Platform (Vercel Production)', ha='center', fontweight='bold', fontsize=9.2, color=NAVY)
+    ax.text(77, 87.5, 'Next.js 14 / TypeScript Web Prototype (Vercel Deployment)', ha='center', fontweight='bold', fontsize=9.2, color=NAVY)
 
     draw_box(ax, 58.5, 65, 37, 18, 'Presentation & Research Prototype UI (14 Tabs)',
              'Assessment Dashboard • Dual SHAP/LIME • Non-Causal Sensitivity\n'

@@ -93,7 +93,7 @@ export function AuditLedger() {
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              FDA 21 CFR Part 11 &amp; EU MDR Annex I Tamper-Evident Medical Decision Provenance
+              Session SHA-256 Hash-Chain Audit Prototype (21 CFR Part 11 / EU MDR Principles Demo — Not Accredited)
             </p>
           </div>
         </div>
@@ -127,7 +127,7 @@ export function AuditLedger() {
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-sm font-bold text-emerald-400">
-              {verificationResult?.is_valid ? 'All Blocks Valid & Tamper-Proof' : 'Chain Validated'}
+              {verificationResult?.is_valid ? 'Session Hash Chain Verified' : 'Chain Validated'}
             </span>
             <span className="text-xs text-slate-400 font-mono">
               ({records.length} Assessed Events Signed)

@@ -305,7 +305,7 @@ def build_chapter_1(d: DocBuilder):
     d.p(
         "Prior studies such as Dinh et al. (2019) and Xie et al. (2019) combined clinical and survey "
         "variables effectively, so the contribution here is not fusion alone. Instead, this thesis "
-        "tests four falsifiable engineering claims. Clinical measurements sit in an isolated branch "
+        "tests four design hypotheses. Clinical measurements sit in an isolated branch "
         "f_C that never touches lifestyle inputs, merging later in unscaled log-odds space via "
         "[logit(p_C), r · logit(p_L)]. Five pre-declared clinical-lifestyle interactions live inside "
         "a separate gated module f_I so missing habits cannot skew clinical weights. Imputation "

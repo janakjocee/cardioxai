@@ -36,12 +36,6 @@ export interface PatientInput {
   active: number;
   diet_quality: number;
   consistency_flag?: boolean;
-  preventive_counterfactual?: boolean;
-  baseline_patient?: {
-    smoke?: number;
-    alco?: number;
-    active?: number;
-  };
   coverage_level?: 0.9 | 0.95;
   patient_ref?: string;
   clinician_ref?: string;
