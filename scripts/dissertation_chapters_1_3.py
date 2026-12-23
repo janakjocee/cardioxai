@@ -621,7 +621,7 @@ def build_chapter_4(d: DocBuilder, res: dict):
         "kernel and gamma)—received identical 60-iteration 5-fold inner tuning budgets across 5×3 CV "
         "and held-out tests. Cut-offs froze out-of-fold by maximising Youden's J = Sensitivity + "
         "Specificity - 1 (necessary when 11.75% NHANES prevalence starves a 0.50 rule of recall), "
-        "with fixed 0.50 numbers kept in Appendix B. NHANES results report both unweighted metrics "
+        "with fixed 0.50 numbers kept in Appendix A (Table A.1). NHANES results report both unweighted metrics "
         "and WTMEC4YR exam-weighted estimates. Multiplicity stays controlled: one primary Kaggle RF "
         "test (B1 vs B2) sits alongside 12 exploratory comparisons corrected via Benjamini–Hochberg "
         "FDR using Sun and Xu's (2014) fast DeLong estimator and McNemar χ² tests, requiring p < 0.05 "

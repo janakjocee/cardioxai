@@ -416,10 +416,10 @@ def build_chapter_6(d: DocBuilder, res: dict, exp: dict):
         "prototype at https://cardioxaiia.vercel.app: the isolated dual-branch scoring dashboard with "
         "90%/95% conformal readout and physiological plausibility guards, and the dual XAI audit view "
         "surfacing cross-sectional 'sick-quitter' caveats and empirical disagreement telemetry. "
-        "Following critical safety review, the interactive sensitivity tab and NICE CG181 summary were "
-        "relabeled as strictly non-causal research illustrations rather than projected intervention "
-        "effects; supplementary benchmark, fairness, drift, interoperability, and sensitivity captures "
-        "appear in Appendix B."
+        "Following critical safety review, synthetic preventive offsets were removed from the sensitivity explorer so "
+        "controls now reflect only unadjusted cross-sectional model sensitivity; LIME inverse-slope badges, "
+        "NICE CG181 notes, and report headers were likewise revised to remove clinical approval claims. "
+        "Supplementary benchmark, fairness, drift, interoperability, and sensitivity captures appear in Appendix B."
     )
     d.figure(
         "figures/screenshot_01_assessment_dashboard.png",
@@ -430,7 +430,7 @@ def build_chapter_6(d: DocBuilder, res: dict, exp: dict):
     d.figure(
         "figures/screenshot_02_xai_shap_lime.png",
         "Figure 6.8: Live Dual XAI Panel with Cross-Sectional Caveat & Empirical Disagreement Telemetry",
-        "Displays cohort-referenced SHAP bars with explicit reverse-causality warnings alongside local LIME sensitivities and cohort concordance checks.",
+        "Displays cohort-referenced SHAP bars with explicit reverse-causality warnings alongside local LIME inverse-association sensitivities and cohort concordance metrics.",
         width_in=5.75,
     )
 
@@ -473,18 +473,19 @@ def build_chapter_7_and_8(d: DocBuilder, res: dict):
         "Auditing Chapter 3 specifications shows that functional software features (FR-01 to FR-05) were "
         "implemented in Python 3.11 and Next.js 14 (Figures 6.7–6.8, Appendix B), yet full requirements "
         "compliance was NOT achieved. Under NFR-02, the 5% subgroup recall parity target failed across "
-        "nearly every age and sex stratum: on NHANES, 0.0% recall in under-40s and 15.0% in ages 40–49 "
-        "mean almost all younger cases would be missed under a single threshold. Under NFR-01, both NHANES "
-        "B2 (ECE = 0.0239) and BRFSS B2 (ECE = 0.0230), plus NHANES age 50–59 (0.0572), exceeded the 0.02 "
-        "ECE target, while B4's lower ECE lacked statistical verification."
+        "every audited sex or age stratum on either Kaggle or NHANES (Table 6.10): on NHANES, 0.0% recall "
+        "in under-40s and 15.0% in ages 40–49 mean almost all younger cases would be missed under a single "
+        "threshold. Under NFR-01, both NHANES B2 (ECE = 0.0239) and BRFSS B2 (ECE = 0.0230), plus NHANES "
+        "age 50–59 (0.0572), exceeded the 0.02 ECE target, while B4's lower ECE lacked statistical verification."
     )
     d.p(
         "An equally critical clinical safety limitation emerged around causal interpretation. Without "
         "diagnosis timing in Kaggle, cross-sectional associations cannot establish what would happen if "
         "a patient stopped smoking or improved diet. The early counterfactual simulator (projecting "
         "80.9% to 54.0%) and NICE CG181 sensitivity notes wrongly presented associational shifts as "
-        "expected intervention effects—a clinical safety hazard remediated in the live web interface by "
-        "relabelling sensitivity outputs explicitly as non-causal research illustrations. Coupled with "
+        "expected intervention effects—a clinical safety hazard remediated in the deployed prototype by "
+        "removing synthetic preventive offsets, eliminating 'Clinical Decision Approved' and 'Protective' "
+        "LIME labels, and marking all outputs explicitly as non-causal research illustrations. Coupled with "
         "below-chance SHAP–LIME sign agreement (30.9%), uninformative wide conformal bounds (±0.77 at 95%), "
         "and preview-only SMART on FHIR / 3-SNP genomics views, the system remains strictly a non-causal "
         "research prototype requiring prospective survival recalibration before clinical use."
@@ -638,8 +639,8 @@ def build_appendices(d: DocBuilder, res: dict, exp: dict):
     )
     app_shots = [
         ("figures/screenshot_03_counterfactual.png",
-         "Figure B.1: Non-Causal What-If Sensitivity & Guideline Explorer",
-         "Explicitly warns clinicians that cross-sectional associations are non-causal while illustrating sensitivity shifts."),
+         "Figure B.1: Non-Causal What-If Feature Sensitivity Explorer",
+         "Evaluates unadjusted cross-sectional model sensitivity without synthetic causal offsets while surfacing observational warnings."),
         ("figures/screenshot_04_benchmarks_matrix.png",
          "Figure B.2: Verified Benchmark Matrix (B0–B7), B2 Base Learners, and DeLong Tests",
          "Live rendering of Kaggle/NHANES/BRFSS benchmarks, B2 learner comparison, and DeLong p = 4.37e-9."),
@@ -653,8 +654,8 @@ def build_appendices(d: DocBuilder, res: dict, exp: dict):
          "Figure B.5: HL7 FHIR R4 Bundle Inspector and Non-Causal Caveat Payload",
          "Demonstrates auxiliary LOINC/SNOMED RiskAssessment JSON mapping with cross-sectional caveats."),
         ("figures/screenshot_14_clinical_report.png",
-         "Figure B.6: Non-Causal Research Summary & Printable Consultation Report",
-         "Explicitly frames LIME sensitivity notes as non-causal prototype reference summaries."),
+         "Figure B.6: Non-Causal Research Risk Summary & Printable Prototype Report",
+         "Explicitly frames risk tier notes and LIME sensitivity entries as non-clinical prototype summaries."),
     ]
     for path, title, desc in app_shots:
         d.figure(path, title, desc, width_in=5.45)
